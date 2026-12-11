@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Board</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* UI components: DesignBookmark Motion (https://designbookmark.com/motion)
+   Tab pill (icons) · Search pill · Expand card · Tag input ·
+   Loading to success · Prompt box · Streaming reply
+   Thinking sphere: original, drawn on the shared spring engine (the site's version is Pro-only).
+   Monochrome: every green success state is replaced with --inverse.
+   Background: drifting blue light on the AI screen. */
+
+/* ---------- tokens (Motion Studies, dark) ---------- */
+:root{
+  --stage:#000;
+  --card:#171717;
+  --surface:#262626;
+  --object:#2c2c2c;
+  --fill-1:rgba(255,255,255,.05);
+  --fill-2:rgba(255,255,255,.09);
+  --fill-3:rgba(255,255,255,.14);
+  --text:#fff;
+  --text-2:rgba(255,255,255,.78);
+  --muted:#9a9a9a;
+  --muted-2:#828282;
+  --inverse:#fff;
+  --on-inverse:#000;
+
+  --font:Inter,"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-base:15px;--fs-lg:16px;
+  --fw-regular:400;--fw-medium:500;--fw-bold:600;
+
+  --r-card:28px;--r-tile:14px;--r-pill:999px;--r-sheet:24px;
+
+  --ease:cubic-bezier(.16,1,.3,1);
+  --stagger:45ms;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--stage)} /* body stays transparent so the aura (z-index:-1) shows through */
+body{min-height:100vh;color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+svg{display:block}
+::selection{background:var(--fill-3)}
+:focus-visible{outline:2px solid rgba(255,255,255,.45);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ---------- avatars: grainy mesh, shown in greyscale ---------- */
+[data-av]{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),radial-gradient(70% 70% at var(--p1),var(--av-l) 0,transparent 70%),radial-gradient(60% 60% at var(--p2),var(--av-p) 0,transparent 70%),radial-gradient(75% 75% at var(--p3),var(--av-b) 0,transparent 72%),var(--av-a)!important;background-blend-mode:overlay,normal,normal,normal,normal!important;filter:grayscale(1)}
+[data-av="1"]{--av-l:#ff8fd0;--av-a:#ff3fa6;--av-b:#6a35ff;--av-p:#ffd3ec;--p1:12.0% 10.0%;--p2:92.0% 8.0%;--p3:88.0% 96.0%}
+[data-av="2"]{--av-l:#7fe3ff;--av-a:#2b8cff;--av-b:#5a35ff;--av-p:#cdf3ff;--p1:102.9% 65.6%;--p2:34.6% 107.4%;--p3:-5.9% 29.2%}
+[data-av="3"]{--av-l:#d6ff5a;--av-a:#22d39a;--av-b:#0a8a8f;--av-p:#efffb0;--p1:65.6% -2.9%;--p2:107.4% 65.4%;--p3:29.2% 105.9%}
+[data-av="4"]{--av-l:#ffb866;--av-a:#ff4a5e;--av-b:#c31f86;--av-p:#ffe0b8;--p1:34.4% 102.9%;--p2:-7.4% 34.6%;--p3:70.8% -5.9%}
+[data-av="5"]{--av-l:#fff27a;--av-a:#ffa51f;--av-b:#ff4a2e;--av-p:#fff3bf;--p1:-3.6% 62.9%;--p2:34.6% -7.4%;--p3:108.8% 40.1%}
+[data-av="6"]{--av-l:#7dffea;--av-a:#1fa8ff;--av-b:#3a3cff;--av-p:#c9fff5;--p1:90.0% 12.0%;--p2:92.0% 92.0%;--p3:4.0% 88.0%}
+[data-av="7"]{--av-l:#ffd3f1;--av-a:#c07bff;--av-b:#ff4f9a;--av-p:#f0dcff;--p1:62.9% 103.6%;--p2:-7.4% 65.4%;--p3:40.1% -8.8%}
+[data-av="8"]{--av-l:#c2ffd6;--av-a:#2fe08a;--av-b:#0a9a6a;--av-p:#e2ffec;--p1:37.1% -3.6%;--p2:107.4% 34.6%;--p3:59.9% 108.8%}
+[data-av="9"]{--av-l:#ffe3b5;--av-a:#ff8a6a;--av-b:#ff3f86;--av-p:#ffe6d8;--p1:10.0% 88.0%;--p2:8.0% 8.0%;--p3:96.0% 12.0%}
+[data-av="10"]{--av-l:#bfa0ff;--av-a:#5a3cff;--av-b:#1a1ab0;--av-p:#e0d2ff;--p1:103.6% 37.1%;--p2:65.4% 107.4%;--p3:-8.8% 59.9%}
+[data-av="11"]{--av-l:#f6ff86;--av-a:#8ae83a;--av-b:#1fb86a;--av-p:#fbffc8;--p1:-2.9% 34.4%;--p2:65.4% -7.4%;--p3:105.9% 70.8%}
+[data-av="12"]{--av-l:#ffa3cd;--av-a:#e03cff;--av-b:#6a2cff;--av-p:#ffd2ea;--p1:88.0% 90.0%;--p2:8.0% 92.0%;--p3:12.0% 4.0%}
+
+/* ---------- shell ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:center;padding:20px 16px 18px;background:linear-gradient(var(--stage) 55%,transparent)}
+main{width:min(680px,calc(100% - 32px));margin:0 auto;padding:6px 0 150px}
+.view{display:none}
+.view.on{display:block;animation:fade .45s var(--ease)}
+@keyframes fade{from{opacity:0}}
+.stage{background:var(--card);border-radius:var(--r-card);animation:rise .6s var(--ease) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+
+/* ---------- aura (AI screen only) ---------- */
+.aura{position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(52% 36% at 78% 43%,rgba(172,184,211,.29) 0%,rgba(172,184,211,.12) 40%,rgba(172,184,211,0) 71%),
+    radial-gradient(101% 66% at 48% 100%,rgba(62,123,229,.96) 0%,rgba(64,125,230,.82) 30%,rgba(78,134,229,.45) 52%,rgba(98,146,230,.16) 68%,rgba(98,146,230,0) 84%),
+    radial-gradient(54% 44% at 19% 74%,rgba(98,149,238,.43),rgba(98,149,238,0) 70%);
+  animation:drift 24s ease-in-out infinite alternate}
+.aura::after{content:"";position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1.2s var(--ease)}
+body[data-view="ai"] .aura::after{opacity:0;transition:opacity 2s ease-in-out}
+body:not([data-view="ai"]) .aura{animation-play-state:paused}
+@keyframes drift{
+  0%{transform:translate3d(-3%,1.5%,0) scale(1)}
+  50%{transform:translate3d(2%,-1.5%,0) scale(1.05)}
+  100%{transform:translate3d(3%,2%,0) scale(1.02)}
+}
+.aura.fade-b{z-index:14;background-color:#000;opacity:0;transition:opacity .3s;
+  -webkit-mask:linear-gradient(transparent calc(100% - 10vh - 150px),#000 calc(100% - 10vh - 58px));
+  mask:linear-gradient(transparent calc(100% - 10vh - 150px),#000 calc(100% - 10vh - 58px))}
+body[data-view="list"] .fade-b,body[data-view="search"] .fade-b,body[data-view="ai"] .fade-b{opacity:1}
+body[data-view="ai"] .fade-b{transition:none}
+@media (prefers-reduced-motion:reduce){.aura{animation:none}body[data-view="ai"] .aura::after{transition:none}}
+
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--r-pill);background:var(--fill-2);color:var(--text-2);font-size:var(--fs-xs);font-weight:var(--fw-medium);white-space:nowrap}
+.icon-btn{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--fill-2);color:var(--text);display:grid;place-items:center;transition:background .2s,transform .35s var(--ease)}
+.icon-btn:hover{background:var(--fill-3)}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn svg{width:18px;height:18px}
+
+/* ---------- Tab Pill (icons: board · search · AI) ---------- */
+.tabs{position:relative;display:flex;padding:4px;border-radius:var(--r-pill);background:rgba(38,38,38,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tabs button{position:relative;z-index:1;display:grid;place-items:center;width:52px;height:36px;padding:0;border:0;background:none;color:var(--muted);transition:color .25s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{color:var(--on-inverse)}
+.tabs svg{width:19px;height:19px}
+.tabs-pill{position:absolute;left:0;top:4px;bottom:4px;border-radius:var(--r-pill);background:var(--inverse);transition:opacity .25s;will-change:transform,width}
+.tabs.none .tabs-pill{opacity:0}
+
+/* ---------- write: large circle, home only ---------- */
+.fab{position:fixed;left:50%;bottom:28px;z-index:16;display:grid;place-items:center;width:64px;height:64px;margin-left:-32px;border-radius:50%;background:var(--inverse);color:var(--on-inverse);
+  opacity:0;transform:translateY(28px) scale(.5);pointer-events:none;transition:opacity .25s,transform .6s cubic-bezier(.34,1.56,.64,1)}
+.fab svg{width:24px;height:24px}
+body[data-view="list"] .fab{opacity:1;transform:none;pointer-events:auto}
+body[data-view="list"] .fab:hover{transform:scale(1.06)}
+body[data-view="list"] .fab:active{transform:scale(.92);transition-duration:.15s}
+
+/* ---------- search pill (search screen) ---------- */
+.sbar{display:none;position:relative;height:52px;margin-bottom:10px}
+body[data-view="search"] .sbar{display:block;animation:rise .5s var(--ease) backwards}
+.sbar input{width:100%;height:100%;padding:0 52px 0 48px;border:0;outline:0;border-radius:var(--r-pill);background:var(--surface);font-size:var(--fs-base);transition:background .2s}
+.sbar input:focus{background:var(--object)}
+.sbar input::placeholder{color:var(--muted-2)}
+.sbar .ico{position:absolute;z-index:1;left:18px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
+.sbar button{position:absolute;right:10px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill-3);color:var(--text);display:grid;place-items:center;transform:scale(0);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.sbar.has button{transform:scale(1)}
+.sbar button svg{width:14px;height:14px}
+
+/* ---------- Expand Card rows (post list) ---------- */
+.stage:has(.rows:empty){display:none}
+.rows{display:flex;flex-direction:column;gap:8px;padding:8px}
+.ex{display:flex;align-items:center;gap:14px;height:72px;padding:0 18px 0 12px;border-radius:20px;background:var(--surface);cursor:pointer;
+  transition:transform .45s var(--ease),opacity .3s ease,background .2s;
+  animation:rowin .6s var(--ease) backwards;animation-delay:calc(var(--i,0) * var(--stagger))}
+@keyframes rowin{from{opacity:0;transform:translateY(12px)}}
+.ex:hover{background:var(--object)}
+.ex:active{transform:scale(.985)}
+.ex .thumb{flex:none;width:48px;height:48px;border-radius:var(--r-tile)}
+.ex .head{flex:1;min-width:0}
+.ex .t{font-size:var(--fs-base);font-weight:var(--fw-bold);line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .s{margin-top:2px;font-size:var(--fs-sm);line-height:18px;color:var(--muted);white-space:nowrap}
+.ex .tags{display:flex;gap:6px;flex:none}
+.ex .cc{display:flex;align-items:center;gap:4px;flex:none;font-size:var(--fs-sm);color:var(--muted)}
+.ex .cc svg{width:15px;height:15px}
+
+/* ---------- Pager: numbered pages, the white pill slides to the current one (same springs as the tabs) ---------- */
+.pager{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:16px}
+.pager[hidden]{display:none}
+.pg-nums,.pg-arrow{background:rgba(38,38,38,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pg-nums{position:relative;display:flex;padding:4px;border-radius:var(--r-pill)}
+.pg-nums button{position:relative;z-index:1;width:36px;height:36px;padding:0;border:0;background:none;color:var(--muted);font:var(--fw-medium) var(--fs-sm)/1 var(--font);font-variant-numeric:tabular-nums;transition:color .25s}
+.pg-nums button:hover{color:var(--text)}
+.pg-nums button[aria-current="page"]{color:var(--on-inverse)}
+.pg-pill{position:absolute;left:0;top:4px;bottom:4px;border-radius:var(--r-pill);background:var(--inverse);will-change:transform,width}
+.pg-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;color:var(--text);transition:opacity .25s,transform .35s var(--ease)}
+.pg-arrow:active{transform:scale(.9)}
+.pg-arrow:disabled{opacity:.28;pointer-events:none}
+.pg-arrow svg{width:18px;height:18px}
+
+/* ---------- post detail ---------- */
+.post{padding:20px 28px 28px}
+.bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.post h1{font-size:26px;font-weight:var(--fw-bold);line-height:1.32;letter-spacing:-.025em;word-break:keep-all}
+.meta{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:var(--fs-sm);color:var(--muted)}
+.meta .av{width:22px;height:22px;border-radius:50%}
+.meta b{font-weight:var(--fw-medium);color:var(--text-2)}
+.post .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.post .tags:empty{display:none}
+.body{margin-top:26px;font-size:var(--fs-base);line-height:1.75;color:var(--text-2);white-space:pre-wrap;word-break:keep-all}
+.summary{margin-top:24px;padding:18px 20px;border-radius:20px;background:var(--fill-1);font-size:var(--fs-md);line-height:1.7;color:var(--text-2)}
+.cmts{display:flex;flex-direction:column;gap:12px;margin-top:36px}
+.cmts:empty{display:none}
+.cmt{display:flex;gap:10px;align-items:flex-start;animation:rowin .5s var(--ease) backwards;animation-delay:calc(var(--i,0) * var(--stagger))}
+.cmt .av{flex:none;width:28px;height:28px;border-radius:50%}
+.cmt .bub{max-width:85%;padding:9px 14px 10px;border-radius:18px;background:var(--fill-2)}
+.cmt .who{display:flex;gap:6px;margin-bottom:2px;font-size:var(--fs-xs);color:var(--muted)}
+.cmt .who b{font-weight:var(--fw-medium);color:var(--text-2)}
+.cmt p{font-size:var(--fs-md);line-height:1.55;white-space:pre-wrap;word-break:keep-all}
+
+/* ---------- Prompt Box ---------- */
+.pb{padding:10px 10px 10px 18px;background:var(--surface);border-radius:var(--r-sheet);transition:background .2s}
+.pb:focus-within{background:var(--object)}
+.pb-row{display:flex;align-items:flex-end;gap:10px}
+.pb textarea{flex:1;min-width:0;height:22px;margin:0 0 5px;padding:0;border:0;outline:none;resize:none;overflow:hidden;background:none;color:var(--text);font:var(--fw-regular) 15px/22px var(--font);caret-color:var(--text)}
+.pb textarea::placeholder{color:var(--muted-2)}
+.pb-send{appearance:none;flex:none;position:relative;width:32px;height:32px;border:0;padding:0;border-radius:50%;background:var(--fill-3);color:var(--muted);transition:background .2s,color .2s}
+.pb-send.ready{background:var(--inverse);color:var(--on-inverse)}
+.pb-send i{position:absolute;inset:0;display:grid;place-items:center;will-change:transform}
+.pb-send .arrow svg{width:16px;height:16px}
+.pb-send .stop{transform:scale(0)}
+.pb-send .stop::after{content:"";width:10px;height:10px;border-radius:2.5px;background:currentColor}
+.pb.cmt-box{margin-top:24px;padding-left:10px}
+.pb-who{flex:none;width:68px;height:32px;padding:0 10px;border:0;outline:0;border-radius:var(--r-pill);background:var(--fill-2);font-size:var(--fs-sm);text-align:center}
+.pb-who::placeholder{color:var(--muted-2)}
+
+/* ---------- write form ---------- */
+.form{display:flex;flex-direction:column;gap:8px;padding:12px}
+.w-row{display:grid;grid-template-columns:1fr 180px;gap:8px}
+.w-field{display:flex;flex-direction:column;justify-content:center;min-width:0;height:60px;padding:6px 22px;border-radius:30px;background:var(--surface);color:var(--muted);font-size:var(--fs-xs);cursor:text}
+.w-field:focus-within{outline:2px solid var(--muted);outline-offset:-2px}
+.w-field input{width:100%;border:0;outline:0;background:none;color:var(--text);font:var(--fw-medium) var(--fs-lg)/24px var(--font)}
+.w-body{display:block;width:100%;height:180px;padding:18px 22px;border:0;outline:0;resize:none;overflow:hidden;border-radius:var(--r-sheet);background:var(--surface);font-size:var(--fs-base);line-height:1.7;transition:background .25s}
+.w-body:focus{background:var(--object)}
+.w-body::placeholder{color:var(--muted)}
+.check{white-space:pre-line;padding:18px 20px;border-radius:var(--r-sheet);background:var(--fill-1)}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:4px}
+
+/* ---------- Tag Input ---------- */
+.tg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:60px;padding:12px;border-radius:30px;background:var(--surface);cursor:text;transition:background .25s}
+.tg:focus-within{background:var(--object)}
+.tg-chip{display:inline-flex;align-items:center;height:36px;border-radius:18px;background:var(--fill-2);font-size:var(--fs-md);font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;will-change:transform,opacity,width}
+.tg-chip .in{display:inline-flex;align-items:center;gap:4px;padding:0 8px 0 14px}
+.tg-chip button{width:20px;height:20px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);display:grid;place-items:center}
+.tg-chip button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.tg input{flex:1;min-width:90px;height:36px;padding:0 10px;border:0;outline:0;background:none;font-size:var(--fs-lg)}
+.tg input::placeholder{color:var(--muted)}
+
+.publish{height:56px;padding:0 32px;border:0;border-radius:var(--r-pill);background:var(--surface);font-weight:var(--fw-medium)}
+.publish:hover{background:var(--object)}
+.publish:disabled{cursor:wait;opacity:.65}
+
+/* ---------- Loading > Success ---------- */
+.lb{position:relative;flex:none;height:56px;padding:0;border:0;border-radius:var(--r-pill);background:var(--inverse);color:var(--on-inverse);overflow:hidden;font-size:var(--fs-md);font-weight:var(--fw-bold)}
+.lb.sm{height:40px;font-size:var(--fs-sm)}
+.lb-txt,.lb-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;will-change:transform,opacity}
+.lb-txt svg{width:15px;height:15px}
+.lb-done{opacity:0}
+.lb-done svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lb.sm .lb-done svg{width:16px;height:16px}
+.lb-spin{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;opacity:0;
+  background:conic-gradient(from 0deg,rgba(0,0,0,0) 0 10%,var(--on-inverse) 85%,rgba(0,0,0,0) 85%);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 68%,#000 72%);mask:radial-gradient(circle closest-side,transparent 68%,#000 72%);will-change:transform,opacity}
+.lb.sm .lb-spin{width:18px;height:18px;margin:-9px 0 0 -9px}
+
+/* ---------- AI: Streaming Reply + Thinking sphere ---------- */
+#view-ai{--reset-bottom:max(12px,env(safe-area-inset-bottom));--dock-bottom:calc(var(--reset-bottom) + 48px)}
+.thread{display:flex;flex-direction:column;gap:10px;padding:8px 0 calc(230px + var(--dock-bottom));font-size:var(--fs-base);line-height:22px}
+.msg{border-radius:20px}
+.msg.me{align-self:flex-end;max-width:80%;padding:9px 14px;background:var(--inverse);color:var(--on-inverse);font-weight:var(--fw-medium);white-space:pre-wrap;word-break:keep-all;animation:pop .5s var(--ease) backwards}
+.msg.ai{position:relative;align-self:flex-start;height:40px;overflow:hidden;background:var(--fill-2);color:var(--text);animation:pop .5s var(--ease) .3s backwards;transition:opacity .25s}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.94)}}
+.think{position:absolute;left:14px;top:9px;white-space:nowrap;font-weight:var(--fw-medium);
+  background:linear-gradient(90deg,var(--muted-2) 20%,var(--text) 50%,var(--muted-2) 80%) 0 0/200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.4s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.msg .text{position:absolute;left:14px;top:9px;word-break:keep-all}
+.msg .wd{display:inline-block;will-change:transform,opacity,filter}
+.extra{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:90%;animation:pop .5s var(--ease) backwards}
+.ref{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:32px;padding:0 12px 0 5px;border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:var(--fs-sm);transition:background .2s}
+.ref .rt{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ref:hover{background:var(--surface)}
+.ref .no{height:22px;padding:0 8px;border-radius:var(--r-pill);background:var(--fill-2);font:var(--fw-medium) var(--fs-xs)/22px var(--mono);color:var(--muted)}
+.mcp-calls{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
+.check .mcp-calls{margin-top:12px}
+.mcp-calls details{min-width:0;max-width:100%}
+.mcp-calls details[open]{flex-basis:100%}
+.mcp-calls summary,.mcp-none{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);background:var(--surface);color:var(--text-2);font:var(--fs-xs)/1.5 var(--mono)}
+.mcp-calls summary{cursor:pointer;list-style:none}
+.mcp-calls summary::-webkit-details-marker{display:none}
+.mcp-calls summary::after{content:"⌄"}
+.mcp-calls details[open] summary::after{transform:rotate(180deg)}
+.mcp-calls pre{margin-top:5px;padding:8px 10px;border-radius:10px;background:var(--card);font:var(--fs-xs)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:14em;overflow:auto}
+
+.ai-dock{position:fixed;left:50%;bottom:var(--dock-bottom);z-index:15;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(560px,calc(100% - 32px));transform:translateX(-50%);transition:bottom .8s var(--ease)}
+#view-ai.empty .ai-dock{bottom:max(var(--dock-bottom),calc(50vh - 110px))}
+.chat-reset{position:fixed;left:50%;bottom:var(--reset-bottom);transform:translateX(-50%);z-index:15;white-space:nowrap;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--text-2);font-size:var(--fs-sm)}
+.chat-reset:hover{background:var(--object)}
+.chat-reset:disabled{cursor:wait}
+.reset-status{text-align:center;color:var(--text-2);font-size:var(--fs-xs)}
+.reset-status:empty{display:none}
+.ai-dock .pb{width:100%;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.ai-dock .pb:focus-within{background:rgba(255,255,255,.12)}
+.ai-dock .pb textarea::placeholder{color:rgba(255,255,255,.55)}
+.orb{position:relative;flex:none;width:140px;height:140px;pointer-events:none}
+.orb canvas{position:absolute;left:0;top:0;width:140px;height:140px;transform-origin:50% 0;will-change:transform}
+
+@media (max-width:560px){
+  .ex .tags{display:none}
+  .w-row{grid-template-columns:1fr}
+  .post{padding:16px 20px 22px}
+  .post h1{font-size:22px}
+  .actions{justify-content:center;flex-wrap:nowrap}
+  .tabs button{width:46px}
+}
+</style>
+</head>
+<body data-view="list">
+<div class="aura"></div>
+
+<header class="top">
+  <nav class="tabs" id="tabs">
+    <span class="tabs-pill" id="tabs-pill"></span>
+    <button role="tab" data-href="#/" aria-label="게시판"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.2 12 4l8 6.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg></button><button role="tab" data-href="#/search" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button role="tab" data-href="#/ai" aria-label="AI 도우미"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/></svg></button>
+  </nav>
+</header>
+
+<main>
+  <!-- 게시글 목록 -->
+  <section class="view" id="view-list">
+    <div class="sbar" id="sbar">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="검색" autocomplete="off" spellcheck="false" aria-label="검색">
+      <button id="q-clear" type="button" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    </div>
+    <div class="stage"><div class="rows" id="rows"></div></div>
+    <nav class="pager" id="pager" aria-label="페이지" hidden>
+      <button class="pg-arrow" type="button" data-go="-1" aria-label="이전 페이지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+      <div class="pg-nums" id="pg-nums"><span class="pg-pill" id="pg-pill"></span></div>
+      <button class="pg-arrow" type="button" data-go="1" aria-label="다음 페이지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg></button>
+    </nav>
+  </section>
+
+  <!-- 게시글 상세 -->
+  <section class="view" id="view-detail">
+    <article class="stage post">
+      <div class="bar">
+        <button class="icon-btn" id="d-back" type="button" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="lb sm" id="d-sum" type="button" aria-label="AI 요약">
+          <span class="lb-txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9z"/></svg>AI 요약</span>
+          <span class="lb-spin" aria-hidden="true"></span>
+          <span class="lb-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>완료</span>
+        </button>
+      </div>
+      <h1 id="d-title"></h1>
+      <div class="meta" id="d-meta"></div>
+      <div class="tags" id="d-tags"></div>
+      <div class="body" id="d-body"></div>
+      <div class="summary" id="summary" hidden></div>
+      <div class="cmts" id="cmts"></div>
+      <div class="pb cmt-box" id="cmt-box">
+        <div class="pb-row">
+          <input class="pb-who" id="cmt-who" placeholder="이름" autocomplete="off" spellcheck="false" aria-label="이름">
+          <textarea rows="1" placeholder="댓글" aria-label="댓글"></textarea>
+          <button class="pb-send" type="button" aria-label="Send">
+            <i class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i>
+            <i class="stop"></i>
+          </button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 게시글 작성 -->
+  <section class="view" id="view-write">
+    <div class="stage form">
+      <div class="w-row">
+        <label class="w-field">제목<input id="w-title-i" autocomplete="off" spellcheck="false"></label>
+        <label class="w-field">작성자<input id="w-who-i" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <textarea class="w-body" id="w-body" placeholder="본문" aria-label="본문"></textarea>
+      <div class="tg" id="w-tags"><input placeholder="태그" autocomplete="off" spellcheck="false" aria-label="태그"></div>
+      <div class="check" id="check" hidden></div>
+      <div class="actions">
+        <button class="lb" id="w-check" type="button" aria-label="AI로 점검">
+          <span class="lb-txt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c.6 5 3.9 8.4 9 9-5.1.6-8.4 4-9 9-.6-5-3.9-8.4-9-9 5.1-.6 8.4-4 9-9z"/></svg>AI로 점검</span>
+          <span class="lb-spin" aria-hidden="true"></span>
+          <span class="lb-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>완료</span>
+        </button>
+        <button class="publish" id="w-publish" type="button">등록</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI 도우미 -->
+  <section class="view empty" id="view-ai">
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="ai-dock">
+      <div class="orb" id="orb" aria-hidden="true"><canvas></canvas></div>
+      <p class="reset-status" id="reset-status" role="status"></p>
+      <div class="pb" id="ask">
+        <div class="pb-row">
+          <textarea rows="1" placeholder="무엇이든 물어보세요" aria-label="질문"></textarea>
+          <button class="pb-send" type="button" aria-label="Send">
+            <i class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i>
+            <i class="stop"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="chat-reset" id="chat-reset" title="현재 대화와 추가한 게시글 삭제">초기화</button>
+  </section>
+</main>
+
+<div class="aura fade-b"></div>
+<a class="fab" href="#/write" aria-label="글쓰기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></a>
+
+<script>
+// Tiny spring engine shared by every component (DesignBookmark Motion).
+window.Motion = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c });
+  const tune = (s, k, c) => { s.k = k; s.c = reduce ? 2 * Math.sqrt(k) : c; };
+  const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const timers = [];
+  const after = (sec, fn) => { const t = { t: sec, fn }; timers.push(t); return t; };
+  const cancel = t => { const i = timers.indexOf(t); if (i > -1) timers.splice(i, 1); };
+
+  const comps = [];
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+    const sub = 4;
+    for (let k = 0; k < sub; k++) comps.forEach(c => c.frame(dt / sub));
+    comps.forEach(c => c.render());
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  return { S, tune, step, clamp, after, cancel, register: c => comps.push(c) };
+})();
+</script>
+
+<script>
+(() => {
+  const { S, tune, step, clamp, after, register } = Motion;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const avOf = name => { let h = 0; for (const c of String(name)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % 12 + 1; };
+  const md = iso => { const d = new Date(iso); return String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
+  const ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg>';
+  const imeKey = e => e.isComposing || e.keyCode === 229;
+
+  let posts = [];
+  async function api(path, data, signal) {
+    const options = data === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    };
+    const response = await fetch(path, { ...options, signal });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || '요청에 실패했어요. 다시 시도해 주세요.');
+    return result;
+  }
+  function feedback(el, message) {
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  /* ======================================================================
+     Components
+     ====================================================================== */
+
+  // Tab Pill: two edge springs, the leading edge stiff and the trailing edge soft.
+  const Tabs = (() => {
+    const nav = $('tabs'), pill = $('tabs-pill'), btns = [...nav.querySelectorAll('[role="tab"]')];
+    const A = S(0), B = S(0);
+    let cur = 0, snap = true;
+    function pick(i) { // -1: no tab (write view)
+      if (i >= 0 && i !== cur) {
+        if (i > cur) { tune(B, 620, 40); tune(A, 170, 19); } else { tune(A, 620, 40); tune(B, 170, 19); }
+        cur = i;
+      }
+      btns.forEach((b, k) => b.setAttribute('aria-selected', k === i));
+      nav.classList.toggle('none', i < 0);
+    }
+    btns.forEach(b => b.addEventListener('click', () => {
+      const here = (location.hash || '#/') === b.dataset.href;
+      if (here) scrollTo({ top: 0, behavior: 'smooth' }); else location.hash = b.dataset.href;
+    }));
+    register({
+      frame(dt) {
+        const el = btns[cur];
+        if (el.offsetWidth) { A.t = el.offsetLeft; B.t = el.offsetLeft + el.offsetWidth; if (snap) { A.x = A.t; B.x = B.t; snap = false; } }
+        step(A, dt); step(B, dt);
+      },
+      render() { pill.style.transform = `translateX(${A.x.toFixed(2)}px)`; pill.style.width = Math.max(0, B.x - A.x).toFixed(2) + 'px'; },
+    });
+    return { pick };
+  })();
+
+  // Tag Input: Enter turns a word into a chip that pops in; x shrinks it away.
+  function TagInput(root) {
+    const inp = root.querySelector('input');
+    let chips = [];
+    function add(word) {
+      word = word.replace(/[,#]/g, '').trim();
+      if (!word || chips.some(c => !c.dead && c.word === word)) return;
+      const el = document.createElement('span'); el.className = 'tg-chip';
+      const inn = document.createElement('span'); inn.className = 'in';
+      const t = document.createElement('span'); t.textContent = word;
+      const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', word + ' 삭제');
+      x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+      inn.append(t, x); el.appendChild(inn); root.insertBefore(el, inp);
+      const full = inn.offsetWidth;
+      const c = { el, word, full, w: S(0, 340, 26), s: S(.5, 420, 16), o: S(0, 300, 26), dead: false };
+      c.w.t = full; c.s.t = 1; c.o.t = 1;
+      x.addEventListener('click', e => { e.stopPropagation(); remove(c); });
+      chips.push(c);
+    }
+    function remove(c) {
+      if (!c || c.dead) return;
+      c.dead = true; c.w.t = 0; c.o.t = 0; c.s.t = .6;
+      after(.45, () => { c.el.remove(); chips = chips.filter(k => k !== c); });
+    }
+    root.addEventListener('click', () => inp.focus());
+    inp.addEventListener('keydown', e => {
+      if (imeKey(e)) return;
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(inp.value); inp.value = ''; }
+      if (e.key === 'Backspace' && !inp.value) remove([...chips].reverse().find(c => !c.dead));
+    });
+    inp.addEventListener('blur', () => { if (inp.value.trim()) { add(inp.value); inp.value = ''; } });
+    register({
+      frame(dt) { chips.forEach(c => { step(c.w, dt); step(c.s, dt); step(c.o, dt); }); },
+      render() {
+        chips.forEach(c => {
+          c.el.style.width = Math.max(0, c.w.x).toFixed(2) + 'px';
+          c.el.style.marginRight = c.dead ? (-6 * (1 - clamp(c.w.x / c.full, 0, 1))).toFixed(2) + 'px' : '';
+          c.el.style.opacity = clamp(c.o.x, 0, 1).toFixed(3);
+          c.el.style.transform = `scale(${c.s.x.toFixed(4)})`;
+        });
+      },
+    });
+    return {
+      values: () => chips.filter(c => !c.dead).map(c => c.word),
+      clear() { chips.forEach(c => c.el.remove()); chips = []; inp.value = ''; },
+    };
+  }
+
+  // Loading > Success: pill closes into a spinner, then opens into a pill with a check.
+  function LoadButton(btn, { w, wl, wd }) {
+    const txt = btn.querySelector('.lb-txt'), spin = btn.querySelector('.lb-spin');
+    const done = btn.querySelector('.lb-done'), tick = done.querySelector('path');
+    const W = S(w, 300, 22), T = S(1, 400, 30), P = S(0, 300, 28), D = S(0, 220, 20), K = S(0, 120, 20);
+    const len = 22; tick.style.strokeDasharray = len;
+    let state = 'idle', rot = 0;
+    btn.style.width = w + 'px';
+    function load() { if (state !== 'idle') return false; state = 'load'; T.t = 0; W.t = wl; P.t = 1; btn.setAttribute('aria-busy', 'true'); return true; }
+    function ok() {
+      if (state !== 'load') return;
+      state = 'done'; P.t = 0; W.t = wd; D.t = 1; after(.15, () => { K.t = 1; });
+      btn.removeAttribute('aria-busy'); after(2, reset);
+    }
+    function reset() {
+      if (state === 'idle') return;
+      state = 'idle'; D.t = 0; K.t = 0; P.t = 0; W.t = w; after(.12, () => { T.t = 1; });
+      btn.removeAttribute('aria-busy');
+    }
+    register({
+      frame(dt) { rot += dt * 360 * 1.4; [W, T, P, D, K].forEach(s => step(s, dt)); },
+      render() {
+        btn.style.width = W.x.toFixed(2) + 'px';
+        txt.style.opacity = clamp(T.x, 0, 1).toFixed(3);
+        txt.style.transform = `translateY(${((1 - T.x) * 14).toFixed(2)}px)`;
+        spin.style.opacity = clamp(P.x, 0, 1).toFixed(3);
+        spin.style.transform = `rotate(${rot % 360}deg) scale(${(.6 + .4 * clamp(P.x, 0, 1.2)).toFixed(3)})`;
+        done.style.opacity = clamp(D.x, 0, 1).toFixed(3);
+        done.style.transform = `translateY(${((1 - D.x) * 12).toFixed(2)}px)`;
+        tick.style.strokeDashoffset = (len * (1 - clamp(K.x, 0, 1))).toFixed(2);
+      },
+    });
+    return { load, ok, reset };
+  }
+
+  // Prompt Box: the field grows with the text on a spring; Send turns into Stop while busy.
+  function PromptBox(root, { onSubmit, onStop } = {}) {
+    const field = root.querySelector('textarea'), send = root.querySelector('.pb-send');
+    const arrow = send.querySelector('.arrow'), stop = send.querySelector('.stop');
+    const H = S(22, 420, 34), M = S(0, 520, 30);
+    let busy = false;
+    function fit() {
+      field.style.height = 'auto';
+      H.t = clamp(field.scrollHeight, 22, 88);
+      field.style.height = H.x + 'px';
+      send.classList.toggle('ready', busy || !!field.value.trim());
+    }
+    function submit() {
+      const v = field.value.trim();
+      if (busy || !v) return;
+      if (onSubmit && onSubmit(v)) { busy = true; M.t = 1; send.setAttribute('aria-label', onStop ? 'Stop' : '저장 중'); send.disabled = !onStop; }
+      field.value = ''; fit();
+    }
+    function done() { busy = false; send.disabled = false; M.t = 0; send.setAttribute('aria-label', 'Send'); fit(); }
+    send.addEventListener('click', () => { if (busy) { onStop && onStop(); done(); } else submit(); });
+    field.addEventListener('input', fit);
+    field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !imeKey(e)) { e.preventDefault(); submit(); } });
+    register({
+      frame(dt) { step(H, dt); step(M, dt); },
+      render() {
+        field.style.height = H.x.toFixed(2) + 'px';
+        const m = clamp(M.x, 0, 1.2);
+        arrow.style.transform = `scale(${Math.max(0, 1 - m)}) rotate(${m * 90}deg)`;
+        stop.style.transform = `scale(${Math.max(0, m)})`;
+      },
+    });
+    fit();
+    return { done, get busy() { return busy; } };
+  }
+
+  // Thinking sphere (original; the site's own is a Pro component): a dotted globe that turns slowly
+  // when idle and churns while an answer is on its way. Large on the empty screen, small once chatting.
+  function ThinkingSphere(root, view) {
+    const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
+    const BOX = 140, SMALL = 56, dpr = Math.min(2, devicePixelRatio || 1), W = BOX * dpr;
+    cv.width = cv.height = W;
+    const N = 360, GA = Math.PI * (3 - Math.sqrt(5));
+    const pts = [...Array(N)].map((_, i) => {
+      const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), t = i * GA;
+      return { x: Math.cos(t) * r, y, z: Math.sin(t) * r };
+    });
+    const E = S(0, 90, 16), Z = S(BOX, 260, 24);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rot = 0, time = 0, breath = 0, thinking = false;
+    register({
+      frame(dt) {
+        E.t = thinking ? 1 : 0; Z.t = view.classList.contains('empty') ? BOX : SMALL;
+        step(E, dt); step(Z, dt);
+        const e = clamp(E.x, 0, 1.2);
+        time += dt; rot += dt * (reduce ? .12 : .45 + 1.4 * e);
+        breath += dt * (reduce ? 0 : 1.25 + 2.2 * e); // slow breathing at rest, quicker while thinking
+      },
+      render() {
+        const big = clamp((Z.x - SMALL) / (BOX - SMALL), 0, 1); // 1 on the empty screen
+        const float = reduce ? 0 : Math.sin(time * .8) * 5 * big;
+        root.style.height = Z.x.toFixed(2) + 'px';
+        cv.style.transform = `translateY(${float.toFixed(2)}px) scale(${(Z.x / BOX).toFixed(4)})`;
+        if (document.body.dataset.view !== 'ai') return;
+        const e = clamp(E.x, 0, 1.2), c = W / 2, br = Math.sin(breath), R = W * .33 * (1 + .035 * br);
+        ctx.clearRect(0, 0, W, W);
+        const g = ctx.createRadialGradient(c, c, 0, c, c, R * 1.35);
+        g.addColorStop(0, `rgba(255,255,255,${(.08 + .04 * br + .1 * e).toFixed(3)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
+        const cr = Math.cos(rot), sr = Math.sin(rot);
+        const tilt = .38 + .12 * Math.sin(time * .5), ct = Math.cos(tilt), st = Math.sin(tilt);
+        const amp = .04 + .08 * e, spd = 1.6 + 2.4 * e;
+        const small = Z.x < 100, grow = Math.max(1, BOX / Z.x * .6); // fewer, still readable dots when small
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < N; i += small ? 2 : 1) {
+          const p = pts[i];
+          const k = 1 + amp * Math.sin(time * spd + p.y * 4.2 + p.x * 2.6) * Math.cos(time * 1.1 + p.z * 3.1);
+          const x = p.x * k, y = p.y * k, z = p.z * k;
+          const x1 = x * cr + z * sr, z1 = z * cr - x * sr;
+          const y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+          const d = clamp((z2 + 1.2) / 2.4, 0, 1), persp = 1 / (1 - z2 * .28);
+          ctx.globalAlpha = .07 + .93 * d * d;
+          ctx.beginPath();
+          ctx.arc(c + x1 * R * persp, c + y1 * R * persp, (.55 + .9 * d) * dpr * grow * (1 + .15 * e), 0, 6.2832);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      },
+    });
+    return { think(v) { thinking = v; } };
+  }
+
+  /* ======================================================================
+     Views
+     ====================================================================== */
+  const views = { list: $('view-list'), detail: $('view-detail'), write: $('view-write'), ai: $('view-ai') };
+  function show(name) {
+    Object.entries(views).forEach(([k, v]) => v.classList.toggle('on', k === name));
+    document.body.dataset.view = name;
+  }
+
+  // ---------- list: one column, numbered pages (no sideways swiping) ----------
+  const PER = 10, GROUP = 5;
+  const list = { mode: '', q: '', items: [], page: 1 };
+  const rowsEl = $('rows'), topBar = document.querySelector('.top');
+
+  // Pager: page numbers in groups of 5 with prev/next; the white pill slides like the tab pill.
+  const Pager = (() => {
+    const nav = $('pager'), nums = $('pg-nums'), pill = $('pg-pill');
+    const [prev, next] = nav.querySelectorAll('.pg-arrow');
+    const A = S(0), B = S(0);
+    let cur = 1, last = 1, snap = true, go = () => {};
+    function set(page, pages) {
+      nav.hidden = pages <= 1;
+      const start = Math.floor((page - 1) / GROUP) * GROUP + 1, end = Math.min(pages, start + GROUP - 1);
+      const btns = nums.querySelectorAll('button');
+      if (!btns.length || +btns[0].dataset.p !== start || btns.length !== end - start + 1) {
+        btns.forEach(b => b.remove());
+        for (let p = start; p <= end; p++) nums.insertAdjacentHTML('beforeend', `<button type="button" data-p="${p}">${p}</button>`);
+        snap = true; // a new group of numbers: the pill jumps instead of sliding across
+      }
+      if (page > cur) { tune(B, 620, 40); tune(A, 170, 19); } else if (page < cur) { tune(A, 620, 40); tune(B, 170, 19); }
+      cur = page; last = pages;
+      nums.querySelectorAll('button').forEach(b => { if (+b.dataset.p === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+      prev.disabled = page <= 1; next.disabled = page >= pages;
+    }
+    nums.addEventListener('click', e => { const b = e.target.closest('button'); if (b && +b.dataset.p !== cur) go(+b.dataset.p); });
+    prev.addEventListener('click', () => cur > 1 && go(cur - 1));
+    next.addEventListener('click', () => cur < last && go(cur + 1));
+    register({
+      frame(dt) {
+        const el = nums.querySelector('[aria-current="page"]');
+        if (!el || !el.offsetWidth) { snap = true; return; }
+        A.t = el.offsetLeft; B.t = el.offsetLeft + el.offsetWidth;
+        if (snap) { A.x = A.t; B.x = B.t; A.v = B.v = 0; snap = false; }
+        step(A, dt); step(B, dt);
+      },
+      render() { pill.style.transform = `translateX(${A.x.toFixed(2)}px)`; pill.style.width = Math.max(0, B.x - A.x).toFixed(2) + 'px'; },
+    });
+    return { set, onGo(fn) { go = fn; } };
+  })();
+
+  function filtered() {
+    const q = list.q.trim().toLowerCase();
+    const all = posts;
+    return q ? all.filter(p => [p.title, p.author, ...p.tags].join(' ').toLowerCase().includes(q)) : all;
+  }
+  function rowHTML(p, i) {
+    return `<article class="ex" style="--i:${Math.min(i, 8)}" data-id="${p.id}">
+      <div class="thumb" data-av="${avOf(p.author)}"></div>
+      <div class="head"><p class="t">${esc(p.title)}</p><p class="s">${esc(p.author)} · ${md(p.created_at)}</p></div>
+      <div class="tags">${p.tags.slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      ${p.comment_count ? `<span class="cc">${ICON_CHAT}${p.comment_count}</span>` : ''}
+    </article>`;
+  }
+  function renderList(keepPage = false) {
+    list.items = filtered();
+    const pages = Math.max(1, Math.ceil(list.items.length / PER));
+    list.page = keepPage ? Math.min(list.page, pages) : 1;
+    rowsEl.innerHTML = list.items.slice((list.page - 1) * PER, list.page * PER).map(rowHTML).join('') || '게시글이 없어요.';
+    Pager.set(list.page, pages);
+  }
+  Pager.onGo(p => { list.page = p; renderList(true); scrollTo({ top: 0, behavior: 'smooth' }); });
+  // Board and search each open on page 1; coming back from a post keeps the page you were on.
+  function showList(mode, query) {
+    const keep = list.mode === mode && list.q === query;
+    list.mode = mode; list.q = query; renderList(keep);
+  }
+
+  // Expand Card: the chosen row rises to just under the top bar while the others sink away.
+  rowsEl.addEventListener('click', e => {
+    const row = e.target.closest('.ex');
+    if (!row || rowsEl.dataset.leaving) return;
+    rowsEl.dataset.leaving = '1';
+    const from = row.getBoundingClientRect().top;
+    const goal = Math.max(rowsEl.firstElementChild.getBoundingClientRect().top, topBar.getBoundingClientRect().bottom - 8);
+    [...rowsEl.children].forEach(r => {
+      r.style.animation = 'none';
+      if (r === row) { r.style.transform = `translateY(${goal - from}px) scale(1.02)`; r.style.zIndex = 2; r.style.position = 'relative'; }
+      else { r.style.transform = `translateY(${r.offsetTop < row.offsetTop ? -24 : 24}px) scale(.94)`; r.style.opacity = 0; }
+    });
+    setTimeout(() => { delete rowsEl.dataset.leaving; location.hash = '#/post/' + row.dataset.id; }, 320);
+  });
+  // Search screen: same rows, filtered live by the pill on top.
+  const sbar = $('sbar'), q = $('q');
+  q.addEventListener('input', () => { list.q = q.value; sbar.classList.toggle('has', !!q.value); renderList(); });
+  $('q-clear').addEventListener('click', () => { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });
+
+  // ---------- detail ----------
+  let current = null;
+  const cmtsEl = $('cmts');
+  function cmtHTML(c, i) {
+    return `<div class="cmt" style="--i:${i}">
+      <span class="av" data-av="${avOf(c.author)}"></span>
+      <div class="bub"><div class="who"><b>${esc(c.author)}</b><span>${md(c.created_at)}</span></div><p>${esc(c.body)}</p></div>
+    </div>`;
+  }
+  function renderDetail(p) {
+    current = p;
+    $('d-title').textContent = p.title;
+    $('d-meta').innerHTML = `<span class="av" data-av="${avOf(p.author)}"></span><b>${esc(p.author)}</b><span>·</span><span>${md(p.created_at)}</span>`;
+    $('d-tags').innerHTML = p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('');
+    $('d-body').textContent = p.body;
+    $('summary').hidden = true; $('summary').innerHTML = '';
+    cmtsEl.innerHTML = p.comments.map(cmtHTML).join('');
+    Summ.reset();
+  }
+  let backTo = '#/'; // the detail page returns to the board or to the search results it came from
+  $('d-back').addEventListener('click', () => { location.hash = backTo; });
+
+  const Summ = LoadButton($('d-sum'), { w: 104, wl: 40, wd: 84 });
+  $('d-sum').addEventListener('click', async () => {
+    const post = current;
+    if (!post || !Summ.load()) return;
+    try {
+      const result = await api('/api/posts/' + post.id + '/summary', {});
+      if (post === current) { feedback($('summary'), result.answer); Summ.ok(); }
+    } catch (error) {
+      if (post === current) { feedback($('summary'), error.message); Summ.reset(); }
+    }
+  });
+
+  const Comment = PromptBox($('cmt-box'), {
+    onSubmit(text) {
+      const post = current;
+      if (!post) return false;
+      api('/api/posts/' + post.id + '/comments', {body: text, author: $('cmt-who').value.trim() || '익명'})
+        .then(comment => {
+          if (current !== post) return;
+          post.comments.push(comment);
+          cmtsEl.insertAdjacentHTML('beforeend', cmtHTML(comment, 0));
+          $('summary').hidden = true;
+        })
+        .catch(error => {
+          if (current !== post) return;
+          feedback($('summary'), error.message);
+          const field = $('cmt-box').querySelector('textarea');
+          if (!field.value) field.value = text;
+        })
+        .finally(() => Comment.done());
+      return true;
+    },
+  });
+
+  // ---------- write ----------
+  const wTitle = $('w-title-i'), wWho = $('w-who-i'), wTags = TagInput($('w-tags'));
+  const wBody = $('w-body'), BH = S(180, 420, 34);
+  function fitBody() { wBody.style.height = 'auto'; BH.t = Math.max(180, wBody.scrollHeight); wBody.style.height = BH.x + 'px'; }
+  wBody.addEventListener('input', fitBody);
+  register({ frame(dt) { step(BH, dt); }, render() { wBody.style.height = BH.x.toFixed(2) + 'px'; } });
+
+  function mcpCalls(calls) {
+    const box = document.createElement('div');
+    box.className = 'mcp-calls';
+    if (!calls.length) {
+      const label = document.createElement('span');
+      label.className = 'mcp-none';
+      label.textContent = 'MCP 호출 없음';
+      box.append(label);
+    }
+    for (const call of calls) {
+      const details = document.createElement('details');
+      const label = document.createElement('summary');
+      const id = call.args.post_id;
+      label.textContent = 'MCP · ' + call.tool + (id == null ? '' : ' #' + id) + ' · ' + call.status;
+      const input = document.createElement('pre');
+      input.textContent = JSON.stringify(call.args, null, 2);
+      details.append(label, input);
+      if (call.error) {
+        const reason = document.createElement('p');
+        reason.textContent = call.error;
+        details.append(reason);
+      }
+      box.append(details);
+    }
+    return box;
+  }
+
+  const Check = LoadButton($('w-check'), { w: 136, wl: 56, wd: 100 });
+  let draftVersion = 0;
+  function invalidateCheck() { draftVersion++; $('check').hidden = true; Check.reset(); }
+  wBody.addEventListener('input', invalidateCheck);
+  wTitle.addEventListener('input', invalidateCheck);
+  $('w-check').addEventListener('click', async () => {
+    if (!wBody.value.trim()) { wBody.focus(); return; }
+    if (!Check.load()) return;
+    const version = draftVersion;
+    try {
+      const result = await api('/api/agent/run', {title: wTitle.value, body: wBody.value});
+      if (draftVersion !== version) return;
+      feedback($('check'), result.answer);
+      for (const ref of result.refs) {
+        const link = document.createElement('a');
+        link.href = '#/post/' + ref.id; link.textContent = '#' + ref.id + ' ' + ref.title;
+        $('check').append(document.createElement('br'), link);
+      }
+      $('check').append(mcpCalls(result.tool_calls));
+      if (result.status === '실패') Check.reset(); else Check.ok();
+    } catch (error) {
+      if (draftVersion === version) { feedback($('check'), error.message); Check.reset(); }
+    }
+  });
+
+  const publish = $('w-publish');
+  publish.addEventListener('click', async () => {
+    if (publish.disabled) return;
+    if (!wTitle.value.trim()) { wTitle.focus(); return; }
+    if (!wBody.value.trim()) { wBody.focus(); return; }
+    publish.disabled = true;
+    publish.textContent = '등록 중…';
+    try {
+      const post = await api('/api/posts', {
+        title: wTitle.value.trim(), body: wBody.value.trim(),
+        author: wWho.value.trim() || '익명', tags: wTags.values(),
+      });
+      wTitle.value = ''; wWho.value = ''; wTags.clear(); wBody.value = ''; fitBody();
+      invalidateCheck(); list.mode = ''; location.hash = '#/post/' + post.id;
+    } catch (error) {
+      feedback($('check'), error.message);
+    } finally {
+      publish.disabled = false;
+      publish.textContent = '등록';
+    }
+  });
+
+  // ---------- AI ----------
+  const thread = $('thread'), aiView = $('view-ai');
+  const Orb = ThinkingSphere($('orb'), aiView);
+  const bubbles = [];
+  let pending = null, controller;
+  const PAD_X = 14, PAD_Y = 9;
+  const scrollEnd = () => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+
+  // Streaming Reply: the bubble opens as a "thinking" pill, then grows a line at a time.
+  function aiBubble() {
+    const el = document.createElement('div');
+    el.className = 'msg ai';
+    el.innerHTML = '<span class="think">생각 중</span><p class="text"></p>';
+    thread.appendChild(el);
+    const b = { el, think: el.querySelector('.think'), text: el.querySelector('.text'), W: S(0, 260, 26), H: S(40, 260, 26), T: S(1, 300, 30), words: [] };
+    b.W.x = b.W.t = b.think.offsetWidth + PAD_X * 2;
+    bubbles.push(b);
+    return b;
+  }
+  function stream(b, answer, refs, calls) {
+    if (calls) b.el.after(mcpCalls(calls));
+    const full = Math.min(thread.clientWidth * .9, 600) - PAD_X * 2;
+    b.text.style.width = full + 'px';
+    b.words = answer.split(/\s+/).filter(Boolean).map((w, i, all) => {
+      const el = document.createElement('span'); el.className = 'wd'; el.textContent = w; el.style.opacity = 0;
+      b.text.appendChild(el); if (i < all.length - 1) b.text.append(' ');
+      return { el, s: S(0, 340, 26), on: false };
+    });
+    const right = Math.max(...b.words.map(w => w.el.offsetLeft + w.el.offsetWidth), 0);
+    b.T.t = 0; b.W.t = Math.min(full, right) + PAD_X * 2;
+    b.words.forEach((w, i) => after(i * .05, () => {
+      if (!b.el.isConnected) return;
+      w.on = true; w.s.t = 1;
+      b.H.t = b.text.offsetTop + w.el.offsetTop + w.el.offsetHeight + PAD_Y;
+      scrollEnd();
+    }));
+    after(b.words.length * .05 + .25, () => {
+      if (!b.el.isConnected) return;
+      if (refs.length) {
+        const box = document.createElement('div'); box.className = 'extra';
+        box.innerHTML = refs.map(r => `<a class="ref" href="#/post/${r.id}"><span class="no">#${r.id}</span><span class="rt">${esc(r.title)}</span></a>`).join('');
+        b.el.after(box);
+      }
+      scrollEnd();
+    });
+  }
+  // Answers re-fit when the window width changes (a phone rotating) and when the AI screen opens again:
+  // an answer that arrived while another tab was showing was measured at width 0.
+  function refit() {
+    if (!thread.clientWidth) return;
+    bubbles.forEach(b => {
+      if (!b.words.length) return;
+      const full = Math.min(thread.clientWidth * .9, 600) - PAD_X * 2;
+      b.text.style.width = full + 'px';
+      const right = Math.max(...b.words.map(w => w.el.offsetLeft + w.el.offsetWidth), 0);
+      const last = b.words[b.words.length - 1].el;
+      b.W.t = Math.min(full, right) + PAD_X * 2;
+      b.H.t = b.text.offsetTop + last.offsetTop + last.offsetHeight + PAD_Y;
+    });
+  }
+  addEventListener('resize', refit);
+  register({
+    frame(dt) { bubbles.forEach(b => { step(b.W, dt); step(b.H, dt); step(b.T, dt); b.words.forEach(w => step(w.s, dt)); }); },
+    render() {
+      bubbles.forEach(b => {
+        b.el.style.width = b.W.x.toFixed(2) + 'px';
+        b.el.style.height = b.H.x.toFixed(2) + 'px';
+        b.think.style.opacity = clamp(b.T.x, 0, 1).toFixed(3);
+        b.words.forEach(w => {
+          if (!w.on) return;
+          const v = clamp(w.s.x, 0, 1.2);
+          w.el.style.opacity = clamp(v, 0, 1).toFixed(3);
+          w.el.style.transform = `translateY(${((1 - w.s.x) * 6).toFixed(2)}px)`;
+          w.el.style.filter = v < .98 ? `blur(${((1 - clamp(v, 0, 1)) * 4).toFixed(2)}px)` : 'none';
+        });
+      });
+    },
+  });
+
+  const Ask = PromptBox($('ask'), {
+    onSubmit(text) {
+      $('reset-status').textContent = '';
+      aiView.classList.remove('empty');
+      const me = document.createElement('div'); me.className = 'msg me'; me.textContent = text;
+      thread.appendChild(me);
+      pending = aiBubble();
+      Orb.think(true);
+      scrollEnd();
+      controller = new AbortController();
+      const bubble = pending;
+      api('/api/agent/run', {request: text}, controller.signal)
+        .then(result => { if (pending === bubble) finish(result.answer, result.refs, result.tool_calls); })
+        .catch(error => { if (pending === bubble) finish(error.message, []); });
+      return true;
+    },
+    onStop() {
+      controller.abort();
+      Orb.think(false);
+      if (!pending) return;
+      const b = pending; pending = null;
+      b.el.style.opacity = 0;
+      after(.3, () => {
+        b.el.remove();
+        const index = bubbles.indexOf(b);
+        if (index !== -1) bubbles.splice(index, 1);
+      });
+    },
+  });
+
+  const chatReset = $('chat-reset');
+  chatReset.addEventListener('click', async () => {
+    if (chatReset.disabled) return;
+    chatReset.disabled = true;
+    const input = $('ask').querySelector('textarea');
+    $('ask').inert = true;
+    $('reset-status').textContent = '초기화 중…';
+    try {
+      await api('/api/posts/reset-added', {});
+      pending = null;
+      controller?.abort();
+      controller = null;
+      Orb.think(false);
+      thread.replaceChildren();
+      bubbles.length = 0;
+      aiView.classList.add('empty');
+      input.value = '';
+      Ask.done();
+      $('reset-status').textContent = '';
+    } catch (error) {
+      $('reset-status').textContent = error.message;
+    } finally {
+      $('ask').inert = false;
+      chatReset.disabled = false;
+      if (document.body.dataset.view === 'ai') input.focus({preventScroll: true});
+    }
+  });
+
+  function finish(text, refs, calls) {
+    const bubble = pending;
+    pending = null; Orb.think(false);
+    stream(bubble, text, refs, calls); Ask.done();
+  }
+
+  /* ======================================================================
+     Router
+     ====================================================================== */
+  let navigation = 0;
+  async function route() {
+    const version = ++navigation;
+    current = null;
+    const [v, id] = location.hash.replace(/^#\/?/, '').split('/');
+    if (v === 'write') { show('write'); Tabs.pick(-1); scrollTo(0, 0); fitBody(); return; }
+    if (v === 'ai') { show('ai'); Tabs.pick(2); refit(); scrollEnd(); return; }
+    if (v === 'post' && /^\d+$/.test(id)) {
+      show('detail'); Tabs.pick(backTo === '#/search' ? 1 : 0); scrollTo(0, 0);
+      $('d-title').textContent = '게시글을 불러오는 중…';
+      for (const el of ['d-meta', 'd-tags', 'd-body', 'cmts']) $(el).replaceChildren();
+      $('summary').hidden = true; $('cmt-box').hidden = true;
+      try {
+        const p = await api('/api/posts/' + id);
+        if (version === navigation) { renderDetail(p); $('cmt-box').hidden = false; }
+      } catch (error) { if (version === navigation) $('d-title').textContent = error.message; }
+      return;
+    }
+    const searching = v === 'search';
+    backTo = searching ? '#/search' : '#/';
+    show('list'); if (searching) document.body.dataset.view = 'search';
+    Tabs.pick(searching ? 1 : 0); scrollTo(0, 0); if (searching) q.focus();
+    try {
+      const result = await api('/api/posts');
+      if (version !== navigation) return;
+      posts = result.items;
+      showList(searching ? 'search' : 'list', searching ? q.value : '');
+    } catch (error) {
+      if (version === navigation) { posts = []; rowsEl.textContent = error.message; Pager.set(1, 1); }
+    }
+  }
+  addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>

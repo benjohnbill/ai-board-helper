@@ -1,0 +1,7 @@
+.venv/
+.models/
+__pycache__/
+board.db*
+
+.env
+mcp_calls.log
