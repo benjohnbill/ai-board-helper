@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>글쓰기 — AI 게시판</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js"></script>
+</head>
+<body>
+  {% include "_nav.html" %}
+  <h1>글쓰기</h1>
+  <label>작성자 <input id="author" placeholder="비우면 익명"></label>
+  <label>제목 <input id="title"></label>
+  <label>본문 <textarea id="body"></textarea></label>
+  <label>태그 (쉼표로 구분) <input id="tags" placeholder="OS, process, thread"></label>
+  <button id="save">저장</button>
+  <!-- 통합 시나리오의 "AI로 점검" 버튼은 Agent 단계(수)에서 여기에 추가 -->
+  <p id="msg" class="error"></p>
+
+  <script>
+    // POST /api/posts → 성공하면 새 글 상세 화면으로 이동
+    document.getElementById("save").onclick = () => {
+      const val = id => document.getElementById(id).value;
+      api("/api/posts", {
+        method: "POST",
+        body: JSON.stringify({ author: val("author"), title: val("title"), body: val("body"), tags: val("tags") }),
+      })
+        .then(p => location.href = `/posts/${p.id}`)
+        .catch(e => document.getElementById("msg").textContent = e.message);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>게시글 — AI 게시판</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js"></script>
+</head>
+<body>
+  {% include "_nav.html" %}
+  <p id="msg" class="error"></p>
+  <article id="post"></article>
+
+  <button id="summary-btn">AI 요약</button>
+  <div id="summary" class="box" hidden></div>
+
+  <h3>댓글</h3>
+  <div id="comments"></div>
+
+  <h3>댓글 쓰기</h3>
+  <input id="c-author" placeholder="작성자 (비우면 익명)">
+  <textarea id="c-body" placeholder="댓글 내용" style="min-height:80px"></textarea>
+  <button id="c-submit">댓글 저장</button>
+
+  <script>
+    const POST_ID = {{ post_id }};  // Flask가 URL의 번호를 넣어 줌
+
+    function render(p) {
+      document.title = p.title + " — AI 게시판";
+      document.getElementById("post").innerHTML = `
+        <h1>${esc(p.title)}</h1>
+        <div class="meta">${esc(p.author)} · ${fmt(p.created_at)} · ${tagHtml(p.tags)}</div>
+        <div class="body">${esc(p.body)}</div>`;
+      document.getElementById("comments").innerHTML = p.comments.length
+        ? p.comments.map(c => `
+            <div class="comment"><b>${esc(c.author)}</b> <span class="meta">${fmt(c.created_at)}</span><br>${esc(c.body)}</div>`).join("")
+        : `<p class="meta">아직 댓글이 없습니다.</p>`;
+    }
+
+    function load() {
+      api(`/api/posts/${POST_ID}`).then(render)
+        .catch(e => document.getElementById("msg").textContent = e.message);
+    }
+
+    // POST /api/posts/<id>/comments → 성공하면 다시 불러오기
+    document.getElementById("c-submit").onclick = () => {
+      api(`/api/posts/${POST_ID}/comments`, {
+        method: "POST",
+        body: JSON.stringify({
+          author: document.getElementById("c-author").value,
+          body: document.getElementById("c-body").value,
+        }),
+      })
+        .then(() => { document.getElementById("c-body").value = ""; load(); })
+        .catch(e => alert(e.message));
+    };
+
+    // AI 요약: summarize_thread tool이 생기면 연결 (MCP 단계)
+    document.getElementById("summary-btn").onclick = () => {
+      const box = document.getElementById("summary");
+      box.hidden = false;
+      box.textContent = "AI 요약은 MCP 단계(summarize_thread)에서 연결합니다.";
+    };
+
+    load();
+  </script>
+</body>
+</html>

@@ -24,3 +24,6 @@ chroma/
 .vscode/
 .idea/
 .DS_Store
+
+# App run logs
+logs/

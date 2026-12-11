@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>AI 도우미 — AI 게시판</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js"></script>
+</head>
+<body>
+  {% include "_nav.html" %}
+  <h1>AI 도우미</h1>
+  <textarea id="question" style="min-height:80px" placeholder="예: 프로세스와 스레드 차이를 설명한 글을 찾아줘"></textarea>
+  <button id="ask">질문하기 (RAG)</button>
+
+  <h3>답변</h3>
+  <div id="answer" class="box">아직 질문이 없습니다.</div>
+
+  <h3>참고 게시글</h3>
+  <ul id="sources"></ul>
+
+  <script>
+    // POST /api/rag/ask → { answer, sources: [{id, title, score}] } 모양으로 받기로 함 (RAG 단계에서 서버 구현)
+    document.getElementById("ask").onclick = () => {
+      const answerBox = document.getElementById("answer");
+      answerBox.textContent = "생각 중...";
+      document.getElementById("sources").innerHTML = "";
+      api("/api/rag/ask", {
+        method: "POST",
+        body: JSON.stringify({ question: document.getElementById("question").value }),
+      })
+        .then(r => {
+          answerBox.textContent = r.answer;
+          document.getElementById("sources").innerHTML = (r.sources || []).map(s =>
+            `<li><a href="/posts/${s.id}">#${s.id} ${esc(s.title)}</a> <span class="meta">${s.score ?? ""}</span></li>`).join("");
+        })
+        .catch(e => answerBox.innerHTML = `<span class="error">${esc(e.message)}</span>`);
+    };
+  </script>
+</body>
+</html>
