@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 게시판 도우미 구조</title>
+<meta name="claude:search" content="AI 게시판 도우미 프로젝트의 전체 구조도와 일주일 로드맵을 한 장에 정리한 페이지. 브라우저, Flask 서버, MongoDB, Gemini API 사이의 요청 흐름과 그 안의 RAG, MCP tool, Agent 루프의 위치를 그림으로 보여 준다. 기술 선택의 이유와 대가, 날짜별 할 일과 끝 조건 표가 이어진다. 아키텍처 다이어그램, 프로젝트 개요, 주간 계획표.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 팀원에게 보여 주는 기술 구조 문서, 조용하고 정확하게
+   IDEA 관제실 벽에 붙은 배선도 한 장: 상자와 라벨 붙은 화살표, 경계선
+   PICTURE 브라우저 → Flask(안에 게시판 API·RAG·MCP·Agent) → MongoDB / Gemini 배선도
+   COLOUR 강철 회색 패널, 검정 잉크, 흰 상자, 경보 빨강은 '직접 구현' 표시에만
+   TYPE Inter Tight 600 제목 + Inter/Noto Sans KR 본문
+   LAYOUT 제목 줄 → 전폭 배선도 → 두 칸(요청 흐름 / 결정) → 로드맵 띠 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272c);--ink:light-dark(#111417,#e9edf0);--mute:light-dark(#4f5961,#9aa6b0);--line:light-dark(#b9c2c9,#3a424a);--box:light-dark(#ffffff,#1b1f23);--red:light-dark(#d81f14,#ff5a4e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Inter Tight","Noto Sans KR",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:14px}
+.lede{font-size:17px;max-width:62ch;margin:12px 0 0;color:var(--mute)}
+.lede b{color:var(--ink)}
+.plate{background:var(--panel)}
+.scroll{overflow-x:auto}
+figure{margin:0}
+.diagram svg{display:block;width:100%;min-width:720px;height:auto;color:var(--ink)}
+figcaption{margin-top:12px;font-size:15px;color:var(--mute);max-width:80ch}
+figcaption b{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-size:14px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor}
+.key .own::before{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,transparent)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px)}
+ol.flow{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.flow li{counter-increment:s;display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+ol.flow li::before{content:counter(s);font:700 15px "Inter Tight",sans-serif;width:1.8em;height:1.8em;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%}
+ol.flow li.own::before{border-color:var(--red);color:var(--red)}
+ol.flow b{display:block}
+ol.flow small{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.day{background:var(--box);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px}
+.day h3{margin:0;font:600 16px "Inter Tight","Noto Sans KR",sans-serif}
+.day p{margin:0;font-size:14px}
+.day .done{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:6px;margin-top:auto}
+.day.off{background:transparent;border-style:dashed}
+.day.ok h3::after{content:" 완료";color:var(--mute);font-weight:500;font-size:13px}
+.tag{color:var(--red);font-weight:600}
+.rule{margin-top:14px;padding:10px 14px;border-left:4px solid var(--red);background:var(--box);font-size:15px}
+@media(max-width:1000px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>AI 게시판 도우미 구조</h1>
+    <p class="lede">작은 게시판 위에 <b>RAG·MCP·Agent</b>를 붙이는 1주 과제. 세 기술은 새 서버가 아니라 <b>Flask 서버 안의 코드</b>이고, 모든 요청은 Flask를 거친다.</p>
+  </div>
+</header>
+
+<section class="band plate">
+  <div class="wrap">
+    <figure class="diagram">
+      <div class="scroll">
+      <svg viewBox="0 0 980 460" role="img" aria-label="브라우저는 Flask 서버에만 요청하고, Flask 서버 안의 게시판 API, RAG, MCP tool, Agent 루프가 MongoDB와 Gemini API를 부른다">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--red)"/></marker>
+        </defs>
+        <g font-family="Inter, 'Noto Sans KR', sans-serif" fill="currentColor">
+          <!-- 브라우저 -->
+          <rect x="20" y="150" width="180" height="170" fill="var(--box)" stroke="currentColor" stroke-width="2"/>
+          <text x="110" y="182" text-anchor="middle" font-size="17" font-weight="700">브라우저</text>
+          <text x="110" y="214" text-anchor="middle" font-size="13">게시글 목록</text>
+          <text x="110" y="236" text-anchor="middle" font-size="13">게시글 상세 · AI 요약</text>
+          <text x="110" y="258" text-anchor="middle" font-size="13">글쓰기 · AI로 점검</text>
+          <text x="110" y="280" text-anchor="middle" font-size="13">AI 도우미</text>
+          <text x="110" y="306" text-anchor="middle" font-size="12" fill="var(--mute)">localhost:5000</text>
+
+          <!-- 브라우저 → Flask -->
+          <line x1="200" y1="235" x2="262" y2="235" stroke="currentColor" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <text x="231" y="224" text-anchor="middle" font-size="12">fetch</text>
+          <text x="231" y="254" text-anchor="middle" font-size="12">/api/…</text>
+
+          <!-- Flask 큰 상자 -->
+          <rect x="266" y="30" width="420" height="410" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <text x="284" y="58" font-size="17" font-weight="700">Flask 서버</text>
+          <text x="668" y="58" text-anchor="end" font-size="12" fill="var(--mute)">app.py · 포트 5000</text>
+
+          <!-- 게시판 API -->
+          <rect x="286" y="76" width="380" height="64" fill="var(--box)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="300" y="100" font-size="14" font-weight="700">게시판 API</text>
+          <text x="300" y="124" font-size="12">GET·POST /api/posts · GET /api/posts/&lt;id&gt; · POST …/comments</text>
+
+          <!-- Agent -->
+          <rect x="286" y="156" width="380" height="76" fill="color-mix(in srgb, var(--red) 12%, var(--box))" stroke="var(--red)" stroke-width="2"/>
+          <text x="300" y="180" font-size="14" font-weight="700">Agent 루프 · POST /api/agent/run</text>
+          <text x="300" y="202" font-size="12">요청 종류 분류 → LLM이 tool 고름 → Flask가 실행 → 반복</text>
+          <text x="300" y="222" font-size="12">최대 반복 · 같은 tool 반복 차단 · 실행 로그 저장</text>
+
+          <!-- RAG (직접 구현) -->
+          <rect x="286" y="274" width="180" height="150" fill="color-mix(in srgb, var(--red) 12%, var(--box))" stroke="var(--red)" stroke-width="2"/>
+          <text x="300" y="298" font-size="14" font-weight="700">RAG</text>
+          <text x="300" y="318" font-size="12">POST /api/rag/ask</text>
+          <text x="300" y="342" font-size="12">글 → 조각 → embedding</text>
+          <text x="300" y="362" font-size="12">코사인 top-k 검색</text>
+          <text x="300" y="382" font-size="12">찾은 글 + 질문 → LLM</text>
+          <text x="300" y="402" font-size="12">답 + 출처, 근거 부족 판단</text>
+
+          <!-- MCP tools -->
+          <rect x="486" y="274" width="180" height="150" fill="color-mix(in srgb, var(--red) 12%, var(--box))" stroke="var(--red)" stroke-width="2"/>
+          <text x="500" y="298" font-size="14" font-weight="700">MCP tool</text>
+          <text x="500" y="322" font-size="12">search_posts</text>
+          <text x="500" y="342" font-size="12">get_post</text>
+          <text x="500" y="362" font-size="12">summarize_thread</text>
+          <text x="500" y="390" font-size="12">입력 검증 · 오류 응답</text>
+          <text x="500" y="408" font-size="12">호출 로그</text>
+
+          <!-- Agent → RAG / MCP -->
+          <line x1="376" y1="232" x2="376" y2="272" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+          <line x1="576" y1="232" x2="576" y2="272" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+          <text x="384" y="257" font-size="12">부름</text>
+          <text x="584" y="257" font-size="12">고른 tool 실행</text>
+
+          <!-- MongoDB -->
+          <rect x="770" y="70" width="190" height="120" fill="var(--box)" stroke="currentColor" stroke-width="2"/>
+          <text x="865" y="102" text-anchor="middle" font-size="17" font-weight="700">MongoDB</text>
+          <text x="865" y="128" text-anchor="middle" font-size="13">글 · 댓글</text>
+          <text x="865" y="150" text-anchor="middle" font-size="13">조각별 embedding</text>
+          <text x="865" y="176" text-anchor="middle" font-size="12" fill="var(--mute)">포트 27017</text>
+
+          <!-- Gemini -->
+          <rect x="770" y="270" width="190" height="130" fill="var(--box)" stroke="currentColor" stroke-width="2"/>
+          <text x="865" y="302" text-anchor="middle" font-size="17" font-weight="700">Gemini API</text>
+          <text x="865" y="328" text-anchor="middle" font-size="13">채팅 (답 쓰기)</text>
+          <text x="865" y="350" text-anchor="middle" font-size="13">embedding (3072칸)</text>
+          <text x="865" y="372" text-anchor="middle" font-size="13">tool 고르기</text>
+          <text x="865" y="392" text-anchor="middle" font-size="12" fill="var(--mute)">인터넷 너머 · 키는 서버에만</text>
+
+          <!-- Flask ↔ DB / Gemini -->
+          <line x1="686" y1="130" x2="768" y2="130" stroke="currentColor" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <text x="727" y="120" text-anchor="middle" font-size="12">읽기·쓰기</text>
+          <line x1="686" y1="335" x2="768" y2="335" stroke="currentColor" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <text x="727" y="325" text-anchor="middle" font-size="12">HTTP</text>
+
+          <!-- DB와 Gemini 사이엔 선 없음 -->
+          <text x="865" y="236" text-anchor="middle" font-size="12" fill="var(--mute)">서로 모름</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption><b>모든 화살표는 Flask를 거친다.</b> MongoDB와 Gemini는 서로 직접 통신하지 않는다. LLM은 tool을 "이 함수를 이 값으로 불러 달라"고 요청만 하고, 실행은 Flask가 한다.</figcaption>
+      <div class="key"><span>게시판 뼈대 (AI 작성, 학습 목표 아님)</span><span class="own">직접 구현: RAG · MCP · Agent</span></div>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>질문 하나가 지나가는 길 (RAG)</h2>
+      <ol class="flow">
+        <li><span><b>브라우저 → Flask</b><small>AI 도우미 화면에서 질문을 보냄</small></span></li>
+        <li class="own"><span><b>질문을 embedding</b><small>Gemini가 질문을 3072칸 벡터로 바꿈</small></span></li>
+        <li class="own"><span><b>비슷한 조각 찾기</b><small>MongoDB의 조각 벡터와 코사인 유사도 비교, 상위 k개</small></span></li>
+        <li class="own"><span><b>근거가 있나 판단</b><small>유사도가 기준값 미만이면 "근거 부족"으로 답함. 기준값은 테스트 질문으로 측정해서 정함</small></span></li>
+        <li class="own"><span><b>찾은 글 + 질문 → LLM</b><small>"아래 글만 보고 답하고 출처를 적어라"</small></span></li>
+        <li><span><b>Flask → 브라우저</b><small>답과 참고 게시글 ID·제목</small></span></li>
+      </ol>
+      <p class="rule">Agent는 이 과정을 tool로 감싸 반복한다. 요청마다 LLM이 다음 tool을 고르고, 최대 반복 횟수에서 멈춘다.</p>
+    </div>
+    <div>
+      <h2>기술 선택</h2>
+      <table class="stack">
+        <thead><tr><th>결정</th><th>고른 것</th><th>이유</th><th>대가</th></tr></thead>
+        <tbody>
+          <tr><td>LLM API</td><td>Gemini 무료 키</td><td>채팅·embedding·tool 호출 실습 모두 통과, 비용 0</td><td>인기 모델은 503(서버 바쁨)이 잦음</td></tr>
+          <tr><td>DB</td><td>MongoDB</td><td>써 본 기술, 댓글이 글 안에 든 JSON을 그대로 저장</td><td>로컬 서비스 관리 필요</td></tr>
+          <tr><td>벡터 검색</td><td>numpy 코사인</td><td>새 기술 없음, 글 30개 규모엔 충분</td><td>글이 수만 개면 느려짐 → 벡터 검색 전용 DB로 교체</td></tr>
+          <tr><td>순서 결정</td><td>모든 요청을 Agent 루프로</td><td>이번 주 학습 키워드가 Agent</td><td>LLM이 다른 길로 갈 수 있음 → 최대 반복·로그로 대비</td></tr>
+          <tr><td>MCP</td><td>Flask 안 함수 묶음 먼저</td><td>과제 요구 충족 (외부 클라이언트 연결은 선택)</td><td>정식 MCP 서버는 아님 → 여유 있으면 감싸기</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band plate">
+  <div class="wrap">
+    <h2>로드맵</h2>
+    <div class="days">
+      <div class="day"><h3>금</h3><p>게시판: 목록·상세·작성·댓글, 시드 글 30개 (완료) · 저녁 <span class="tag">직접</span> RAG 준비 시작: 글 → 텍스트 → 조각</p><p class="done">글 30개 → 조각 개수 출력</p></div>
+      <div class="day"><h3>토</h3><p><span class="tag">직접</span> RAG 준비 마무리: 조각별 embedding 저장 · 검색 시작</p><p class="done">벡터 길이 3072 출력</p></div>
+      <div class="day off"><h3>일</h3><p>쉼</p></div>
+      <div class="day"><h3>월</h3><p><span class="tag">직접</span> RAG 완성 · MCP tool 3개 · AI 요약 버튼 연결 · 저녁 AWS 예습 (기한)</p><p class="done">테스트 질문 5개, tool 정상·오류·로그</p></div>
+      <div class="day"><h3>화</h3><p>AWS 특강 (VPC·LB·EC2·S3·DB) · 저녁 <span class="tag">직접</span> Agent 루프 시작</p><p class="done">결제 경보 설정, 터미널에서 Agent 1회</p></div>
+      <div class="day"><h3>수</h3><p><span class="tag">직접</span> Agent 완성 · "AI로 점검" 시나리오 · README</p><p class="done">브라우저에서 중복 판단·제목·태그·사용 tool</p></div>
+      <div class="day"><h3>목</h3><p>13:00 주간 발표 · 18:00 WIL</p><p class="done">특강 실습에서 만든 AWS 리소스 정리</p></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

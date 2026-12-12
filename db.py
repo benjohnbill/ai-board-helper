@@ -6,6 +6,7 @@ from pymongo import DESCENDING, MongoClient
 client = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"), serverSelectionTimeoutMS=3000)
 db = client["ai_board"]
 posts = db["posts"]
+rag_chunks = db["chunks"]   # RAG 조각 저장소: 조각 하나 = 문서 하나 {post_id, title, text, vector}
 
 
 def next_id() -> int:
