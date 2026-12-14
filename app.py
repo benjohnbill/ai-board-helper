@@ -11,6 +11,7 @@ from flask import Flask, jsonify, render_template, request
 load_dotenv()  # .env (GEMINI_API_KEY 등) — db.py보다 먼저
 
 from db import next_id, posts  # noqa: E402
+from rag import ask
 
 app = Flask(__name__)
 app.json.ensure_ascii = False  # JSON 응답에서 한글을 \uXXXX 대신 그대로
@@ -97,8 +98,11 @@ def api_add_comment(post_id):
 # ───────────── AI API (🔨 진훈 직접 구현 자리) ─────────────
 @app.post("/api/rag/ask")
 def api_rag_ask():
-    return jsonify(error="RAG는 아직 구현 전입니다 (토·월)"), 501
-
+    data = request.get_json(silent=True) or {}
+    body = (data.get("question") or "").strip()
+    if not body:
+        return jsonify(error="질문을 입력하세요"), 400
+    return jsonify(ask(body)), 200
 
 @app.post("/api/agent/run")
 def api_agent_run():
