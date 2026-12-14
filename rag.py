@@ -8,6 +8,9 @@ RAG ② 조각 임베딩 저장  (🔨 진훈 직접 구현)
 
 RAG ③ 검색  (🔨 진훈 직접 구현)
 체크리스트 7번: 질문과 비슷한 조각 top-k 검색
+
+RAG ④ 답하기  (🔨 진훈 직접 구현)
+체크리스트 8~10번: 근거를 LLM에 넘겨 답 생성, 출처(ID·제목) 표시, 근거 부족 시 그렇게 답함
 """
 import sys
 
@@ -21,7 +24,10 @@ from google import genai      # noqa: E402
 from db import posts, rag_chunks  # noqa: E402
 
 client = genai.Client()
-EMBED_MODEL = "gemini-embedding-001"
+EMBED_MODEL = "gemini-embedding-001"   # 글자 → 숫자 3072개 (② 저장, ③ 찾기)
+CHAT_MODEL = "gemini-3.5-flash"        # 질문 + 근거 → 문장 (④ 답하기)
+THRESHOLD = 0.6                        # 이 점수 미만 조각은 근거로 안 씀 (토요일 김치찌개 0.547 vs 관련 글 최저 0.630)
+NO_EVIDENCE = "게시판에서 이 질문의 근거를 찾지 못했습니다. (근거 부족)"
 
 
 def post_to_text(post: dict) -> str:
@@ -130,9 +136,63 @@ def search(question: str, k: int = 3) -> list[dict]:
     for row in rag_chunks.find({}, {"_id": 0}):
         rows.append({"post_id": row["post_id"], "title": row["title"], "text": row["text"], "score": cos(q_vec, row["vector"])})
     return sorted(rows, key=lambda r: r["score"], reverse=True)[:k]
-    
-    
 
+
+def build_prompt(question: str, hits: list[dict]) -> str:
+    """질문 + 근거 조각들 → Gemini 에게 보낼 글자 하나.
+
+    예) build_prompt("Q?", [{"post_id": 2, "title": "T", "text": "조각글", "score": 0.7}]) →
+        근거에 없는 내용은 답하지 말고 모른다고 해라.
+
+        [근거 1] 2번 글
+        조각글
+
+        질문: Q?
+    (모양은 바꿔도 됨. 지시문·근거 텍스트·글 번호·질문 이 들어 있기만 하면 확인 통과)
+    """
+    # TODO 1) 근거마다 "[근거 n] m번 글\n조각 텍스트" 글자 만들어 리스트에 모으기
+    #         (n 을 1부터 세려면: for n, h in enumerate(hits, 1):)
+    # TODO 2) 지시문 + 근거들 + 질문 을 "\n\n" 으로 합쳐 return
+    parts = []
+    for n, h in enumerate(hits, 1):
+        parts.append(  f"[근거 {n}] {h['post_id']}번 글\n{h['text']}"  )
+    return "\n\n".join(["근거에 없는 내용은 답하지 말고 모른다고 해라.", "\n\n".join(parts), f"질문: {question}"])
+
+
+def ask(question: str, k: int = 3) -> dict:
+    """질문 → {"answer": 답 문장, "sources": [{"id", "title", "score"}, ...]}
+    (AI 도우미 화면 templates/assistant.html 이 기다리는 모양)
+
+    쓸 도구:
+      client.models.generate_content(model=CHAT_MODEL, contents=프롬프트).text   # 답 문장 (step1 과 같은 호출)
+    """
+    # TODO 1) search 로 조각 k개 찾기
+    # TODO 2) 점수가 THRESHOLD 이상인 것만 남기기
+    # TODO 3) 남은 게 0개면 Gemini 를 부르지 말고 {"answer": NO_EVIDENCE, "sources": []} return
+    # TODO 4) build_prompt → Gemini → 답 문장
+    # TODO 5) 출처 만들기: 남은 조각마다 {"id": post_id, "title", "score"} — 단, 같은 글은 한 번만
+    #         (이미 넣은 post_id 를 리스트에 적어 두고, 있으면 건너뛰기)
+    # TODO 6) {"answer": ..., "sources": ...} return
+    evidence = []
+
+    a = search(question, k)
+    for i in a: 
+        if i["score"] >= THRESHOLD:
+            evidence.append(i)
+    if len(evidence) == 0:
+        return {"answer": NO_EVIDENCE, "sources": []}
+    else: 
+        prompt = build_prompt(question, evidence)
+        answer = client.models.generate_content(model=CHAT_MODEL, contents=prompt).text    
+    
+        sources = []
+        seen = []
+        for h in evidence:
+            if h["post_id"] not in seen:
+                sources.append(  {  "id": h["post_id"], "title": h["title"], "score": h["score"]  }  )
+                seen.append(h["post_id"])
+        return {"answer": answer, "sources": sources}
+    
 
 
 # ───────── 확인 (손으로 푼 답과 비교) ─────────
@@ -182,3 +242,25 @@ if __name__ == "__main__":
             for h in hits:
                 print(f"  {h['score']:.3f}  {h['post_id']}번 「{h['title']}」")
         print("\nsearch OK  (위 결과가 질문과 맞는 글인지 눈으로 확인)")
+
+    # ④ build_prompt 는 Gemini 를 안 부르므로 항상 확인
+    if len(sys.argv) > 1 and sys.argv[1] in ("prompt", "ask"):
+        fake = [{"post_id": 7, "title": "T7", "text": "조각글-가", "score": 0.8},
+                {"post_id": 9, "title": "T9", "text": "조각글-나", "score": 0.7}]
+        p = build_prompt("질문-다?", fake)
+        assert "모른다" in p and "질문-다?" in p                    # 지시문, 질문
+        assert "조각글-가" in p and "조각글-나" in p                  # 근거 텍스트 전부
+        assert "7번" in p and "9번" in p                            # 글 번호
+        print("build_prompt OK\n" + "-" * 40 + "\n" + p + "\n" + "-" * 40)
+
+    # ④ ask 는 Gemini 를 부른다:  python rag.py ask
+    if len(sys.argv) > 1 and sys.argv[1] == "ask":
+        r = ask("문맥 교환은 왜 비싼가요?")
+        ids = [s["id"] for s in r["sources"]]
+        assert r["answer"] and 2 in ids and len(ids) == len(set(ids))   # 답 있음, 2번 글 포함, 출처 중복 없음
+        print(f"\n질문: 문맥 교환은 왜 비싼가요?\n답: {r['answer']}\n출처: {r['sources']}")
+
+        r = ask("김치찌개 레시피")
+        assert r == {"answer": NO_EVIDENCE, "sources": []}               # 근거 부족 → Gemini 안 부름
+        print(f"\n질문: 김치찌개 레시피\n답: {r['answer']}")
+        print("\nask OK")
