@@ -39,18 +39,9 @@ OpenSearch Serverless는 메서드별로 코드 원문, 임베딩 벡터, 클래
 
 ## Agent 처리 흐름
 
-### 현재 동작
+### AgentService 설계
 
-![Agent가 사용자 질문을 받아 MCP 서버의 search_code를 호출하고, Bedrock KB에서 찾은 코드와 출처를 바탕으로 답변하는 흐름](docs/diagrams/agent-flow.png)
-
-1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Agent는 수량을 저장하는 시점을 확인하기 위해 MCP에 등록된 `search_code`를 선택합니다.
-2. **검색 요청** · Agent는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
-3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Agent에 돌려줍니다.
-4. **근거 확인과 답변** · Agent는 [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 근거로 “재고를 초과하면 수량을 저장하는 `put` 호출 전에 예외가 발생해 기존 수량이 유지됩니다”라고 답합니다. 코드로 확인할 수 없는 내용은 근거가 부족하다고 알립니다.
-
-### AgentService 설계안
-
-현재는 외부 Agent가 도구를 선택하고 답변을 생성합니다. 아래는 이 과정을 Spring Boot의 `AgentService`에서 직접 관리하기 위한 설계안입니다.
+현재는 외부 Agent가 도구를 선택하고 답변을 생성합니다. 아래는 이 과정을 Spring Boot의 `AgentService`에서 직접 관리하기 위한 설계입니다.
 
 | 단계 | AgentService의 역할 |
 | --- | --- |
@@ -60,7 +51,15 @@ OpenSearch Serverless는 메서드별로 코드 원문, 임베딩 벡터, 클래
 | 4. 반복 제한 | 최대 호출 횟수를 정하고 같은 도구를 같은 인자로 반복 호출하지 않도록 합니다. |
 | 5. 최종 답변 | 검색 근거와 사용한 도구를 함께 제시합니다. 검색에 실패하면 이유를 설명합니다. |
 
-각 단계에서 요청 유형, 호출한 도구, 실행 결과와 오류를 로그로 저장합니다.
+### 현재 동작
+
+![Agent가 사용자 질문을 받아 MCP 서버의 search_code를 호출하고, Bedrock KB에서 찾은 코드와 출처를 바탕으로 답변하는 흐름](docs/diagrams/agent-flow.png)
+
+1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Agent는 수량을 저장하는 시점을 확인하기 위해 MCP에 등록된 `search_code`를 선택합니다.
+2. **검색 요청** · Agent는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
+3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Agent에 돌려줍니다.
+4. **근거 확인과 답변** · Agent는 [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 근거로 “재고를 초과하면 수량을 저장하는 `put` 호출 전에 예외가 발생해 기존 수량이 유지됩니다”라고 답합니다. 코드로 확인할 수 없는 내용은 근거가 부족하다고 알립니다.
+
 
 ## 사용 기술
 
