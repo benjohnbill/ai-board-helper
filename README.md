@@ -28,8 +28,14 @@ RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다.
 
 ### OpenSearch Serverless의 역할
 
-- **저장** · 메서드별로 코드 원문, 임베딩 벡터, 클래스명, 파일 경로, 줄 번호를 저장합니다.
-- **검색** · 질문과 코드의 의미가 얼마나 비슷한지, 어떤 키워드가 일치하는지 함께 비교해 관련 코드를 찾습니다.
+OpenSearch Serverless는 메서드별로 코드 원문, 임베딩 벡터, 클래스명, 파일 경로, 줄 번호를 저장합니다.
+
+“장바구니에 재고보다 많이 담으면 어떻게 되나요?”라고 물으면 **하이브리드 검색**으로 두 가지 단서를 함께 활용합니다.
+
+- **벡터 검색** · 질문과 코드의 임베딩 벡터를 비교해 표현이 달라도 의미가 비슷한 코드를 찾습니다. 예를 들어 [CartService.addBook](src/main/java/com/example/ragmcp/cart/CartService.java#L15-L32)의 주석에는 “합산 수량이 재고를 초과하면”이라고 적혀 있습니다.
+- **키워드 검색** · 코드와 주석에서 `재고`, `장바구니`처럼 질문에 나온 단어를 찾습니다.
+
+두 검색 결과를 결합해 관련도가 높은 순으로 최대 5건을 반환합니다. [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L42)에 `className`을 전달하면 해당 클래스만 검색합니다.
 
 ## Agent 처리 흐름
 
