@@ -1,0 +1,28 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    fontSize: "21px"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: basis
+    nodeSpacing: 48
+    rankSpacing: 65
+    padding: 14
+  themeCSS: |
+    .nodeLabel, .cluster-label { font-weight: 650; }
+    .edgeLabel p { font-weight: 600; font-size: 19px; padding: 2px 5px; }
+    .node rect, .cluster rect { rx: 10px; ry: 10px; }
+---
+flowchart LR
+    B["Bedrock KB"] -->|"관련 코드와<br/>메타데이터"| S["MCP 서버<br/>Spring Boot"]
+    S -->|"코드, 파일 경로,<br/>줄 번호"| C["Codex<br/>답변 작성"]
+    C -->|"409 Conflict<br/>기존 수량 유지"| U(["사용자"])
+
+    style U fill:#f3f6fa,stroke:#7589a5,stroke-width:2px,color:#203a55
+    style C fill:#e5f7f0,stroke:#068064,stroke-width:2px,color:#064c3b
+    style S fill:#e8f3ff,stroke:#2469b9,stroke-width:2px,color:#0c407d
+    style B fill:#ffedd1,stroke:#c97915,stroke-width:2px,color:#783c05
+    linkStyle 0,1,2 stroke:#00765f,stroke-width:3.5px,color:#00765f

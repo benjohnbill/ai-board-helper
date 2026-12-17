@@ -1,0 +1,38 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    fontSize: "21px"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: basis
+    nodeSpacing: 49
+    rankSpacing: 32
+    padding: 14
+  themeCSS: |
+    .nodeLabel, .cluster-label { font-weight: 650; }
+    .edgeLabel p { font-weight: 600; font-size: 19px; padding: 2px 5px; }
+    .node rect, .cluster rect { rx: 10px; ry: 10px; }
+---
+flowchart LR
+    U(["사용자"]) -->|"질문"| C["Codex"]
+    C -->|"search_code"| S["MCP 서버<br/>Spring Boot"]
+    S -->|"Retrieve"| B
+    subgraph AWS["AWS"]
+        B["Bedrock KB"] --->|"① 질문 임베딩 요청"| T["Amazon Titan"]
+        T --->|"② 질문 벡터 반환"| B
+        B --->|"③ 하이브리드 검색<br/>질문 벡터 + 키워드"| O[("OpenSearch<br/>Serverless")]
+        O --->|"④ 관련 코드 반환"| B
+    end
+
+    style U fill:#f3f6fa,stroke:#7589a5,stroke-width:2px,color:#203a55
+    style C fill:#e5f7f0,stroke:#068064,stroke-width:2px,color:#064c3b
+    style S fill:#e8f3ff,stroke:#2469b9,stroke-width:2px,color:#0c407d
+    style AWS fill:#fff9f0,stroke:#d8943b,stroke-width:1.6px,color:#703e00
+    style B fill:#ffedd1,stroke:#c97915,stroke-width:2px,color:#783c05
+    classDef system fill:#ffffff,stroke:#b28b58,stroke-width:1.7px,color:#342b20
+    class T,O system
+    linkStyle 0,1,2,3,5 stroke:#125eb4,stroke-width:3.5px,color:#125eb4
+    linkStyle 4,6 stroke:#00765f,stroke-width:3.5px,color:#00765f

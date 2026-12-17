@@ -1,0 +1,50 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    fontSize: "21px"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: basis
+    nodeSpacing: 45
+    rankSpacing: 37
+    padding: 11
+  themeCSS: |
+    .nodeLabel, .cluster-label { font-weight: 650; }
+    .edgeLabel p { font-weight: 600; font-size: 18px; padding: 2px 5px; }
+    .node rect, .cluster rect { rx: 10px; ry: 10px; }
+---
+flowchart LR
+    U(["사용자"]) -->|"질문"| C["Codex"]
+    C -->|"search_code"| S["MCP 서버<br/>Spring Boot"]
+    S -->|"코드와 출처"| C
+    C -->|"답변"| U
+
+    J["Java 코드"] -->|"① 업로드"| D
+    subgraph AWS["AWS"]
+        D[("Amazon S3")] -->|"② 동기화"| B["Amazon Bedrock<br/>지식 베이스 (KB)"]
+        B --->|"③ 코드 임베딩 요청"| T["Amazon Titan<br/>임베딩 모델"]
+        T --->|"④ 코드 벡터 반환"| B
+        B --->|"⑤ 코드 벡터 저장"| O[("OpenSearch<br/>Serverless")]
+        B --->|"질문 임베딩 요청"| T
+        T --->|"질문 벡터 반환"| B
+        B --->|"하이브리드 검색<br/>질문 벡터 + 키워드"| O
+        O --->|"관련 코드"| B
+    end
+
+    S -->|"Retrieve"| B
+    B -->|"검색 결과"| S
+
+    style J fill:#F1F5F9,stroke:#647891,stroke-width:2px,color:#192F4C
+    style U fill:#F1F5F9,stroke:#647891,stroke-width:2px,color:#192F4C
+    style C fill:#E1F6EE,stroke:#078268,stroke-width:2px,color:#064936
+    style S fill:#E3EEFF,stroke:#3165BF,stroke-width:2px,color:#103975
+    style AWS fill:#F5F8FC,stroke:#8398B5,stroke-width:1.6px,color:#1A3454
+    style B fill:#193457,stroke:#193457,stroke-width:2px,color:#FFFFFF
+    classDef system fill:#ffffff,stroke:#637E9A,stroke-width:1.7px,color:#182E4B
+    class D,T,O system
+    linkStyle 4,5,6,7,8 stroke:#C2500B,stroke-width:3.5px,stroke-dasharray:9 5,color:#963704
+    linkStyle 0,1,9,11,13 stroke:#2155D6,stroke-width:3.5px,color:#163FAD
+    linkStyle 2,3,10,12,14 stroke:#008164,stroke-width:3.5px,color:#006146

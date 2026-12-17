@@ -1,0 +1,48 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    actorBkg: "#edf4ff"
+    actorBorder: "#416890"
+    actorTextColor: "#153961"
+    actorLineColor: "#7693b0"
+    signalColor: "#124780"
+    signalTextColor: "#183751"
+    noteBkgColor: "#effaf6"
+    noteBorderColor: "#258450"
+    noteTextColor: "#13482d"
+  sequence:
+    mirrorActors: false
+    actorMargin: 38
+    width: 130
+    messageMargin: 37
+    actorFontWeight: 600
+    messageFontSize: 17
+    messageFontWeight: 500
+  themeCSS: |
+    .messageLine0, .messageLine1 { stroke: #124780 !important; stroke-width: 3.5px !important; }
+    .messageLine1 { stroke: #00765f !important; stroke-dasharray: 9 5 !important; }
+    .actor-line { stroke-width: 1.8px !important; stroke-dasharray: 4 5; }
+    .messageText { paint-order: stroke; stroke: white; stroke-width: 5px; stroke-linejoin: round; }
+---
+sequenceDiagram
+    participant U as 사용자
+    participant C as Codex
+    participant S as Spring Boot<br/>MCP 서버
+    participant K as Bedrock KB
+    participant M as Titan
+    participant O as OpenSearch
+
+    U->>C: 재고를 넘으면<br/>어떻게 되나요?
+    C->>S: search_code 호출
+    S->>K: Retrieve · HYBRID
+    K->>M: 질문 임베딩 요청
+    M-->>K: 질문 벡터 반환
+    K->>O: 하이브리드 검색<br/>질문 벡터 + 키워드<br/>className = CartService
+    O-->>K: 관련 코드와 메타데이터
+    K-->>S: retrievalResults<br/>코드와 출처 최대 5건
+    S-->>C: 코드 · 경로 · 줄 번호
+    Note over C: 재고 검사와 저장<br/>순서를 읽고 답변 작성
+    C-->>U: 409 Conflict, 기존 수량 유지<br/>CartService.java 24–31행

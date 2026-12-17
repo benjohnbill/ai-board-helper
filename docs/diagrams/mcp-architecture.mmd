@@ -1,0 +1,65 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    lineColor: "#1d3855"
+    fontSize: "17px"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: basis
+    nodeSpacing: 68
+    rankSpacing: 54
+    padding: 12
+  themeCSS: |
+    .cluster-label, .nodeLabel { font-weight: 600; }
+    .edgeLabel p { padding: 1px 6px; font-size: 15px; font-weight: 600; }
+    .cluster rect { rx: 12px; ry: 12px; }
+---
+flowchart TB
+    subgraph Local["로컬 환경"]
+        U(["사용자"]) -->|"① 자연어 질문"| C["Codex<br/>검색 결과로 답변 작성"]
+        C -->|"② MCP · search_code"| T["Spring AI<br/>CodeSearchTool"]
+        T -->|"③ search()"| S["Spring Boot<br/>CodeSearchService"]
+        S -->|"⑩ 검색 결과"| T
+        T -->|"⑪ 코드 · 경로 · 줄 번호"| C
+        C -->|"⑫ 답변과 출처"| U
+        J["Java 소스"] -.->|"cart 패키지"| E["CodeChunkExporter<br/>JavaParser"]
+        E -.->|"메서드별 분리"| F["코드와 메타데이터<br/>.txt + .txt.metadata.json"]
+        F -.->|"변경 파일 확인"| P["refresh_code_index.py<br/>--apply"]
+    end
+
+    subgraph AWS["AWS · 서울"]
+        B[("Amazon S3<br/>코드와 메타데이터")] -.->|"동기화 시 읽기"| K["Amazon Bedrock<br/>Knowledge Bases<br/>ragmcp-cart-kb"]
+        K --->|"코드 임베딩 요청"| M["Amazon Titan<br/>Text Embeddings V2"]
+        M --->|"코드 벡터 반환"| K
+        K --->|"코드 벡터 저장"| O[("OpenSearch Serverless<br/>ragmcp-cart-index")]
+        K --->|"⑤ 질문 임베딩 요청"| M
+        M --->|"⑥ 질문 벡터 반환"| K
+        K --->|"⑦ 하이브리드 검색<br/>질문 벡터 + 키워드"| O
+        O --->|"⑧ 관련 코드 반환"| K
+    end
+
+    P -.->|"파일 업로드"| B
+    P -.->|"StartIngestionJob"| K
+    S -->|"④ Retrieve · HYBRID"| K
+    K -->|"⑨ 코드와 메타데이터"| S
+
+    style Local fill:#f6f8fc,stroke:#9cb0c7,stroke-width:1.5px,color:#233e58
+    style AWS fill:#fff8ee,stroke:#cb8421,stroke-width:1.5px,color:#804800
+    classDef storage fill:#e8f5ec,stroke:#28764c,color:#133d28
+    classDef bedrock fill:#f0ecff,stroke:#7752bd,color:#342356
+    classDef app fill:#eaf3ff,stroke:#4878ac,color:#123858
+    classDef localNode fill:#ffffff,stroke:#94a8bc,color:#223c54
+    class B,O storage
+    class K,M bedrock
+    classDef client fill:#edfaf5,stroke:#14836b,stroke-width:1.5px,color:#0b5345
+    class T,S,P app
+    class U,J,E,F localNode
+    class C client
+
+    %% 요청, 응답, 색인 갱신
+    linkStyle 0,1,2,13,15,19 stroke:#125eb4,stroke-width:3.5px,color:#124780
+    linkStyle 3,4,5,14,16,20 stroke:#00765f,stroke-width:3.5px,color:#005944
+    linkStyle 6,7,8,9,10,11,12,17,18 stroke:#b54b08,stroke-width:3.5px,stroke-dasharray:9 5,color:#893603

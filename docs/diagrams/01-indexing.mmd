@@ -1,0 +1,33 @@
+---
+config:
+  theme: base
+  fontFamily: "Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+  themeVariables:
+    background: "#ffffff"
+    fontSize: "21px"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: basis
+    nodeSpacing: 46
+    rankSpacing: 45
+    padding: 14
+  themeCSS: |
+    .nodeLabel, .cluster-label { font-weight: 650; }
+    .edgeLabel p { font-weight: 600; font-size: 19px; padding: 2px 5px; }
+    .node rect, .cluster rect { rx: 10px; ry: 10px; }
+---
+flowchart LR
+    J["Java 코드"] -->|"① 메서드별 업로드"| D
+    subgraph AWS["AWS"]
+        D[("Amazon S3")] -->|"② 동기화"| B["Bedrock KB"]
+        B --->|"③ 코드 임베딩 요청"| T["Amazon Titan"]
+        T --->|"④ 코드 벡터 반환"| B
+        B --->|"⑤ 벡터 저장"| O[("OpenSearch<br/>Serverless")]
+    end
+
+    style J fill:#f3f6fa,stroke:#7589a5,stroke-width:2px,color:#203a55
+    style AWS fill:#fff9f0,stroke:#d8943b,stroke-width:1.6px,color:#703e00
+    style B fill:#ffedd1,stroke:#c97915,stroke-width:2px,color:#783c05
+    classDef system fill:#ffffff,stroke:#b28b58,stroke-width:1.7px,color:#342b20
+    class D,T,O system
+    linkStyle 0,1,2,3,4 stroke:#ad4d0a,stroke-width:3.5px,color:#ad4d0a
