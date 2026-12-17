@@ -12,6 +12,25 @@ RAGMCP는 메서드에 관한 질문에 답하는 코드 검색 도우미입니�
 
 ![RAGMCP 아키텍처. 주황색은 코드 등록, 파란색은 검색 요청, 보라색은 OpenSearch에서의 코드 검색, 청록색은 검색 결과와 답변 전달을 나타냅니다.](docs/diagrams/architecture.png)
 
+## RAG 구현 방식
+
+### 1. 코드 등록 (색인)
+
+1. 동기화가 시작되면 **Bedrock KB**가 S3에서 메서드 단위로 나눈 Java 코드와 메타데이터를 읽습니다.
+2. KB가 Amazon Titan에 코드 임베딩을 요청합니다.
+3. KB가 Titan에서 받은 벡터와 코드 원문, 메타데이터를 OpenSearch Serverless에 보냅니다.
+
+### 2. 질문 검색 (Retrieve)
+
+1. Spring Boot가 `Retrieve`로 질문을 보내면 **Bedrock KB**가 Titan에 질문 임베딩을 요청합니다.
+2. KB가 질문 벡터와 키워드로 OpenSearch에 하이브리드 검색을 요청합니다.
+3. KB가 관련 코드와 출처를 최대 5건까지 Spring Boot에 반환합니다. **Codex**는 MCP로 받은 근거를 바탕으로 답하고, 근거가 부족하면 그 점을 알립니다.
+
+### OpenSearch Serverless의 역할
+
+- **저장** · 메서드별로 코드 원문, 임베딩 벡터, 클래스명, 파일 경로, 줄 번호를 저장합니다.
+- **검색** · 질문과 코드의 의미가 얼마나 비슷한지, 어떤 키워드가 일치하는지 함께 비교해 관련 코드를 찾습니다.
+
 ## 사용 기술
 
 - **서버** · Java 21, Spring Boot, Spring AI MCP, Maven
@@ -54,24 +73,6 @@ codex
 - **장바구니** · [CartService](src/main/java/com/example/ragmcp/cart/CartService.java#L12-L13)가 책 ID별 재고와 장바구니 수량을 각각 별도의 `Map`에 저장합니다. 서버를 재시작하면 장바구니가 비워집니다.
 - **검색 문서** · 메서드 본문은 `.txt`로, 도메인·클래스명·메서드명·파일 경로·줄 범위는 `.txt.metadata.json`으로 저장합니다.
 
-## RAG 구현 방식
-
-### 1. 코드 등록 (색인)
-
-1. 동기화가 시작되면 **Bedrock KB**가 S3에서 메서드 단위로 나눈 Java 코드와 메타데이터를 읽습니다.
-2. KB가 Amazon Titan에 코드 임베딩을 요청합니다.
-3. KB가 Titan에서 받은 벡터와 코드 원문, 메타데이터를 OpenSearch Serverless에 보냅니다.
-
-### 2. 질문 검색 (Retrieve)
-
-1. Spring Boot가 `Retrieve`로 질문을 보내면 **Bedrock KB**가 Titan에 질문 임베딩을 요청합니다.
-2. KB가 질문 벡터와 키워드로 OpenSearch에 하이브리드 검색을 요청합니다.
-3. KB가 관련 코드와 출처를 최대 5건까지 Spring Boot에 반환합니다. **Codex**는 MCP로 받은 근거를 바탕으로 답하고, 근거가 부족하면 그 점을 알립니다.
-
-### OpenSearch Serverless의 역할
-
-- **저장** · 메서드별로 코드 원문, 임베딩 벡터, 클래스명, 파일 경로, 줄 번호를 저장합니다.
-- **검색** · 질문과 코드의 의미가 얼마나 비슷한지, 어떤 키워드가 일치하는지 함께 비교해 관련 코드를 찾습니다.
 
 ## MCP Tool 목록
 
