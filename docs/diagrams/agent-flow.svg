@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="222" viewBox="0 0 1260 222" role="img" aria-labelledby="title desc">
+  <title id="title">Agent 처리 흐름</title>
+  <desc id="desc">사용자가 질문하면 Codex가 search_code를 선택합니다. Spring Boot MCP 서버는 Bedrock KB에서 코드를 검색해 출처와 함께 돌려주고, Codex가 근거를 확인해 사용자에게 답합니다.</desc>
+  <defs>
+    <style>
+      text { font-family: "Apple SD Gothic Neo", "Noto Sans CJK KR", "Malgun Gothic", sans-serif; text-anchor: middle; font-size: 23px; font-weight: 700; }
+      .name { font-size: 30px; font-weight: 800; }
+      .role { font-size: 21px; font-weight: 550; }
+      .call { fill: #154f9c; }
+      .reply { fill: #006650; }
+      .arrow { stroke-width: 4; stroke-linecap: round; fill: none; }
+    </style>
+    <marker id="go" viewBox="0 0 16 16" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" refX="15" refY="8" orient="auto">
+      <path d="M0 0 16 8 0 16 3 8Z" fill="#125eb4"/>
+    </marker>
+    <marker id="back" viewBox="0 0 16 16" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" refX="15" refY="8" orient="auto">
+      <path d="M0 0 16 8 0 16 3 8Z" fill="#00765f"/>
+    </marker>
+  </defs>
+  <rect width="1260" height="222" fill="white"/>
+  <g stroke-width="2.6">
+    <rect x="19" y="41" width="139" height="140" rx="26" fill="#f3f6fa" stroke="#7589a5"/>
+    <rect x="292" y="41" width="226" height="140" rx="18" fill="#e5f7f0" stroke="#068064"/>
+    <rect x="714" y="41" width="175" height="140" rx="18" fill="#e8f3ff" stroke="#2469b9"/>
+    <rect x="1041" y="41" width="200" height="140" rx="18" fill="#fff3df" stroke="#d38927"/>
+  </g>
+  <g stroke="#314d69" stroke-width="3" fill="none" stroke-linecap="round">
+    <circle cx="88.5" cy="79" r="10"/>
+    <path d="M70.5 109q0-13 18-13t18 13"/>
+  </g>
+  <text class="name" x="88.5" y="151" fill="#203a55">사용자</text>
+  <g fill="#054d3e">
+    <text class="name" x="405" y="103">Codex Agent</text>
+    <text class="role" x="405" y="142">도구 선택 · 답변 생성</text>
+  </g>
+  <g fill="#103f78">
+    <text class="name" x="801.5" y="103">MCP 서버</text>
+    <text class="role" x="801.5" y="142">Spring Boot</text>
+  </g>
+  <g fill="#793c05">
+    <text class="name" x="1141" y="103">Bedrock KB</text>
+    <text class="role" x="1141" y="142">관련 코드 검색</text>
+  </g>
+  <g class="arrow" stroke="#125eb4" marker-end="url(#go)">
+    <path d="M160 81H288"/><path d="M520 81H710"/><path d="M891 81H1037"/>
+  </g>
+  <g class="call">
+    <text x="225" y="63">질문</text>
+    <text x="616" y="63" style="font-family:Menlo,Consolas,monospace;font-size:22px">search_code</text>
+    <text x="965" y="63">Retrieve</text>
+  </g>
+  <g class="arrow" stroke="#00765f" marker-end="url(#back)">
+    <path d="M1039 141H893"/><path d="M712 141H522"/><path d="M290 141H162"/>
+  </g>
+  <g class="reply">
+    <text x="965" y="178">검색 결과</text>
+    <text x="616" y="178">코드와 출처</text>
+    <text x="225" y="178">답변</text>
+  </g>
+</svg>

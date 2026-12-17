@@ -33,6 +33,8 @@ RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다.
 
 ## Agent 처리 흐름
 
+![Codex가 사용자 질문을 받아 MCP 서버의 search_code를 호출하고, Bedrock KB에서 찾은 코드와 출처를 바탕으로 답변하는 흐름](docs/diagrams/agent-flow.png)
+
 1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Codex는 수량을 저장하는 시점을 확인하기 위해 `search_code`를 선택합니다.
 2. **검색 요청** · Codex는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
 3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Codex에 돌려줍니다.
