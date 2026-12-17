@@ -28,7 +28,7 @@ flowchart LR
         B -->|"③ 임베딩 요청"| T["Amazon Titan<br/>임베딩 모델"]
         T -->|"④ 벡터 반환"| B
         B -->|"⑤ 벡터 저장"| O[("OpenSearch<br/>Serverless")]
-        B -->|"하이브리드 검색"| O
+        B -->|"코드 검색"| O
     end
 
     S -->|"Retrieve"| B
