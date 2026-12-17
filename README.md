@@ -69,7 +69,9 @@ AWS_PROFILE=ragmcp mvn -Dmaven.repo.local=target/maven-repository spring-boot:ru
 codex mcp add ragmcp --url http://127.0.0.1:8080/mcp
 codex
 ```
-
+```bash
+재고가 5권인 책을 장바구니에 3권 담아 뒀어요. 같은 책을 3권 더 담으면 장바구니에 몇 권이 남나요? HTTP 상태 코드와 근거가 되는 파일 경로, 줄 번호도 알려주세요.
+```
 
 ## 웹 화면 설명
 
