@@ -31,6 +31,12 @@ RAGMCP는 메서드에 관한 질문에 답하는 코드 검색 도우미입니�
 - **저장** · 메서드별로 코드 원문, 임베딩 벡터, 클래스명, 파일 경로, 줄 번호를 저장합니다.
 - **검색** · 질문과 코드의 의미가 얼마나 비슷한지, 어떤 키워드가 일치하는지 함께 비교해 관련 코드를 찾습니다.
 
+## Agent 처리 흐름
+
+1. Codex가 질문을 읽고 코드 검색이 필요하면 `search_code`를 호출합니다.
+2. Spring Boot의 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L47)가 Bedrock KB에서 코드와 출처를 가져옵니다.
+3. Codex가 반환된 코드를 확인하고 근거와 함께 답변합니다.
+
 ## 사용 기술
 
 - **서버** · Java 21, Spring Boot, Spring AI MCP, Maven
@@ -122,11 +128,6 @@ return (int) newQuantity;
 
 </details>
 
-## Agent 처리 흐름
-
-1. Codex가 질문을 읽고 코드 검색이 필요하면 `search_code`를 호출합니다.
-2. Spring Boot의 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L47)가 Bedrock KB에서 코드와 출처를 가져옵니다.
-3. Codex가 반환된 코드를 확인하고 근거와 함께 답변합니다.
 
 ## 통합 시나리오 실행 결과
 
