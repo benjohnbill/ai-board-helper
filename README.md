@@ -100,8 +100,9 @@ AWS_PROFILE=ragmcp mvn -Dmaven.repo.local=target/maven-repository spring-boot:ru
 Agent의 MCP 설정에 서버 이름을 `ragmcp`, 연결 방식을 Streamable HTTP, 주소를 `http://127.0.0.1:8080/mcp`로 등록합니다. 연결한 뒤 Agent 대화창에서 아래와 같이 질문합니다.
 
 ```text
-재고가 5권인 책을 장바구니에 3권 담아 뒀어요. 같은 책을 3권 더 담으면 장바구니에 몇 권이 남나요? HTTP 상태 코드와 근거가 되는 파일 경로, 줄 번호도 알려주세요.
-MCP 사용 여부와 호출한 도구명도 알려주세요.
+curl -sS http://127.0.0.1:8081/api/agent/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"재고가 5권인 책을 장바구니에 3권 담아 뒀어요. 같은 책을 3권 더 담으면 몇 권이 남나요? HTTP 상태 코드와 근거도 알려 주세요."}'
 ```
 
 ## 웹 화면 설명
