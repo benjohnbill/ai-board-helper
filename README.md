@@ -87,47 +87,6 @@ codex
 - **입력** · `query`는 필수이며 공백만 입력하거나 2,000자를 넘길 수 없습니다. `className`을 지정하면 해당 클래스만 검색합니다.
 - **출력** · 각 결과에 코드, 파일 경로, 시작·종료 줄 번호, S3 주소가 포함됩니다.
 
-<details>
-<summary>검색 요청과 응답을 코드로 따라가기</summary>
-
-[`CodeSearchTool`](src/main/java/com/example/ragmcp/search/CodeSearchTool.java)이 `search_code` 요청을 받으면 [`CodeSearchService`](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L47)가 Bedrock [`Retrieve` API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html)를 호출합니다. 다음은 MCP `tools/call`의 `params` 예시입니다.
-
-```json
-{
-  "name": "search_code",
-  "arguments": {
-    "query": "같은 책을 다시 담아 합산 수량이 재고를 초과하면 어떻게 되나요?",
-    "className": "CartService"
-  }
-}
-```
-
-`query`는 필수입니다. `className`을 지정하면 해당 클래스만, 생략하면 전체 지식 베이스를 검색합니다. 서버는 클래스명을 자동으로 추론하지 않습니다.
-
-[하이브리드 검색](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html)은 질문 벡터와 저장된 코드 벡터의 유사도에 키워드 검색 결과를 결합합니다. 예를 들어 “재고를 넘으면”이라는 표현의 의미와 `addBook` 같은 메서드 이름을 함께 활용할 수 있습니다. [검색 서비스](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)는 최대 5개 메서드의 코드와 출처를 Codex에 전달합니다.
-
-| Bedrock 응답 | `search_code` 필드 | `CartService.addBook` 예시 |
-| --- | --- | --- |
-| `content.text` | `code` | 메서드 이름, Javadoc, 구현 코드 |
-| `metadata.sourcePath` | `file` | `src/main/java/com/example/ragmcp/cart/CartService.java` |
-| `metadata.startLine`, `metadata.endLine` | `startLine`, `endLine` | 15–32행 |
-| `location.s3Location.uri` | `source` | S3에 저장한 `CartService.addBook-18-5.txt`의 전체 URI |
-
-위 질문에서 Codex가 확인하는 [`CartService.addBook`](src/main/java/com/example/ragmcp/cart/CartService.java#L15-L32)의 핵심 부분입니다.
-
-```java
-int currentQuantity = cartQuantityByBookId.getOrDefault(bookId, 0);
-long newQuantity = (long) currentQuantity + requestedQuantity;
-if (newQuantity > stock) {
-    throw new ResponseStatusException(HttpStatus.CONFLICT, "재고가 부족합니다. 장바구니에 담을 수량을 줄여 주세요.");
-}
-
-cartQuantityByBookId.put(bookId, (int) newQuantity);
-return (int) newQuantity;
-```
-
-</details>
-
 
 ## 통합 시나리오 실행 결과
 
