@@ -43,6 +43,25 @@ OpenSearch Serverless는 메서드별로 코드 원문, 임베딩 벡터, 클래
 
 현재는 외부 Agent가 도구를 선택하고 답변을 생성합니다. 아래는 이 과정을 Spring Boot의 `AgentService`에서 직접 관리하기 위한 설계입니다.
 
+```bash
+curl
+  ↓ POST /api/agent/ask (예시)
+AgentController
+  ↓
+AgentService ←→ LLM
+  ├── 질문 분석
+  ├── 도구 선택
+  ├── MCP 도구 호출
+  ├── 결과 검토 및 재검색 판단
+  └── 최종 답변 생성
+        ↕
+    MCP Client
+        ↕
+    MCP Server (search_code)
+        ↕
+    Bedrock KB
+```
+
 | 단계 | AgentService의 역할 |
 | --- | --- |
 | 1. 요청 분석 | 사용자 질문을 LLM에 전달해 요청 유형을 분류합니다. |
