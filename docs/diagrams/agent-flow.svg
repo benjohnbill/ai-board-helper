@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1260" height="222" viewBox="0 0 1260 222" role="img" aria-labelledby="title desc">
   <title id="title">Agent 처리 흐름</title>
-  <desc id="desc">사용자가 질문하면 Codex가 search_code를 선택합니다. Spring Boot MCP 서버는 Bedrock KB에서 코드를 검색해 출처와 함께 돌려주고, Codex가 근거를 확인해 사용자에게 답합니다.</desc>
+  <desc id="desc">사용자가 질문하면 Agent가 search_code를 선택합니다. Spring Boot MCP 서버는 Bedrock KB에서 코드를 검색해 출처와 함께 돌려주고, Agent가 근거를 확인해 사용자에게 답합니다.</desc>
   <defs>
     <style>
       text { font-family: "Apple SD Gothic Neo", "Noto Sans CJK KR", "Malgun Gothic", sans-serif; text-anchor: middle; font-size: 23px; font-weight: 700; }
@@ -30,7 +30,7 @@
   </g>
   <text class="name" x="88.5" y="151" fill="#203a55">사용자</text>
   <g fill="#054d3e">
-    <text class="name" x="405" y="103">Codex Agent</text>
+    <text class="name" x="405" y="103">Agent</text>
     <text class="role" x="405" y="142">도구 선택 · 답변 생성</text>
   </g>
   <g fill="#103f78">

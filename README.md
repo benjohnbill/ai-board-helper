@@ -2,7 +2,7 @@
 
 ## 프로젝트 소개
 
-RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다. Codex가 MCP로 관련 Java 메서드를 검색하고 코드를 근거로 답합니다.
+RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다. Agent가 MCP로 관련 Java 메서드를 검색하고 코드를 근거로 답합니다.
 
 > 재고가 5권이고 이미 3권을 담았습니다. 같은 책을 3권 더 담으면 어떻게 되나요?
 >
@@ -24,7 +24,7 @@ RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다.
 
 1. Spring Boot가 `Retrieve`로 질문을 보내면 **Bedrock KB**가 Titan에 질문 임베딩을 요청합니다.
 2. KB가 질문 벡터와 키워드로 OpenSearch에 하이브리드 검색을 요청합니다.
-3. KB가 관련 코드와 출처를 최대 5건까지 Spring Boot에 반환합니다. **Codex**는 MCP로 받은 근거를 바탕으로 답하고, 근거가 부족하면 그 점을 알립니다.
+3. KB가 관련 코드와 출처를 최대 5건까지 Spring Boot에 반환합니다. **Agent**는 MCP로 받은 근거를 바탕으로 답하고, 근거가 부족하면 그 점을 알립니다.
 
 ### OpenSearch Serverless의 역할
 
@@ -39,22 +39,38 @@ OpenSearch Serverless는 메서드별로 코드 원문, 임베딩 벡터, 클래
 
 ## Agent 처리 흐름
 
-![Codex가 사용자 질문을 받아 MCP 서버의 search_code를 호출하고, Bedrock KB에서 찾은 코드와 출처를 바탕으로 답변하는 흐름](docs/diagrams/agent-flow.png)
+### 현재 동작
 
-1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Codex는 수량을 저장하는 시점을 확인하기 위해 MCP에 등록된 `search_code`를 선택합니다.
-2. **검색 요청** · Codex는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
-3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Codex에 돌려줍니다.
-4. **근거 확인과 답변** · Codex는 [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 근거로 “재고를 초과하면 수량을 저장하는 `put` 호출 전에 예외가 발생해 기존 수량이 유지됩니다”라고 답합니다. 코드로 확인할 수 없는 내용은 근거가 부족하다고 알립니다.
+![Agent가 사용자 질문을 받아 MCP 서버의 search_code를 호출하고, Bedrock KB에서 찾은 코드와 출처를 바탕으로 답변하는 흐름](docs/diagrams/agent-flow.png)
+
+1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Agent는 수량을 저장하는 시점을 확인하기 위해 MCP에 등록된 `search_code`를 선택합니다.
+2. **검색 요청** · Agent는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
+3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Agent에 돌려줍니다.
+4. **근거 확인과 답변** · Agent는 [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 근거로 “재고를 초과하면 수량을 저장하는 `put` 호출 전에 예외가 발생해 기존 수량이 유지됩니다”라고 답합니다. 코드로 확인할 수 없는 내용은 근거가 부족하다고 알립니다.
+
+### AgentService 설계안
+
+현재는 외부 Agent가 도구를 선택하고 답변을 생성합니다. 아래는 이 과정을 Spring Boot의 `AgentService`에서 직접 관리하기 위한 설계안입니다.
+
+| 단계 | AgentService의 역할 |
+| --- | --- |
+| 1. 요청 분석 | 사용자 질문을 LLM에 전달해 요청 유형을 분류합니다. |
+| 2. 도구 선택 및 호출 | 요청에 맞는 MCP 도구를 선택하고 필요한 인자를 채워 호출합니다. |
+| 3. 결과 확인 | 답변 근거가 충분한지 판단하고, 부족하면 검색 조건을 바꿔 다시 검색합니다. |
+| 4. 반복 제한 | 최대 호출 횟수를 정하고 같은 도구를 같은 인자로 반복 호출하지 않도록 합니다. |
+| 5. 최종 답변 | 검색 근거와 사용한 도구를 함께 제시합니다. 검색에 실패하면 이유를 설명합니다. |
+
+각 단계에서 요청 유형, 호출한 도구, 실행 결과와 오류를 로그로 저장합니다.
 
 ## 사용 기술
 
 - **서버** · Java 21, Spring Boot, Spring AI MCP, Maven
 - **코드 분석과 검색** · JavaParser, Amazon S3, Bedrock Knowledge Bases, Titan Text Embeddings V2, OpenSearch Serverless
-- **질문과 답변** · Codex가 MCP 클라이언트와 Agent 역할을 맡습니다.
+- **질문과 답변** · 외부 Agent가 MCP 클라이언트로서 도구를 선택하고 답변을 생성합니다.
 
 ## 실행 방법과 환경 변수
 
-Java 21, Maven, AWS CLI v2, Codex CLI가 필요합니다. `AWS_PROFILE`에 색인이 완료된 Bedrock 지식 베이스에 `bedrock:Retrieve` 권한이 있는 AWS 프로필을 지정합니다. 리전과 지식 베이스 ID는 [application.properties](src/main/resources/application.properties)에서 설정합니다.
+Java 21, Maven, AWS CLI v2, MCP를 지원하는 Agent가 필요합니다. `AWS_PROFILE`에 색인이 완료된 Bedrock 지식 베이스에 `bedrock:Retrieve` 권한이 있는 AWS 프로필을 지정합니다. 리전과 지식 베이스 ID는 [application.properties](src/main/resources/application.properties)에서 설정합니다.
 
 프로젝트 루트에서 서버를 실행합니다.
 
@@ -63,20 +79,16 @@ aws login --profile ragmcp --region ap-northeast-2
 AWS_PROFILE=ragmcp mvn -Dmaven.repo.local=target/maven-repository spring-boot:run
 ```
 
-다른 터미널에서 Codex를 실행합니다. 서버 등록 명령인 `codex mcp add`는 처음 한 번만 실행합니다.
+Agent의 MCP 설정에 서버 이름을 `ragmcp`, 연결 방식을 Streamable HTTP, 주소를 `http://127.0.0.1:8080/mcp`로 등록합니다. 연결한 뒤 Agent 대화창에서 아래와 같이 질문합니다.
 
-```bash
-codex mcp add ragmcp --url http://127.0.0.1:8080/mcp
-codex
-```
-```bash
+```text
 재고가 5권인 책을 장바구니에 3권 담아 뒀어요. 같은 책을 3권 더 담으면 장바구니에 몇 권이 남나요? HTTP 상태 코드와 근거가 되는 파일 경로, 줄 번호도 알려주세요.
 MCP 사용 여부와 호출한 도구명도 알려주세요.
 ```
 
 ## 웹 화면 설명
 
-현재 전용 웹 화면은 없습니다. Codex 대화창에서 질문하고, 답변에 표시된 파일 경로와 줄 번호로 원본 코드를 확인합니다.
+현재 전용 웹 화면은 없습니다. Agent 대화창에서 질문하고, 답변에 표시된 파일 경로와 줄 번호로 원본 코드를 확인합니다.
 
 ## API 목록
 
@@ -84,7 +96,7 @@ MCP 사용 여부와 호출한 도구명도 알려주세요.
 | --- | --- | --- |
 | [`POST /api/cart/items`](src/main/java/com/example/ragmcp/cart/CartController.java#L19-L29) | `bookId`, `quantity` | 책을 담고 합산 수량을 반환합니다. |
 | [`GET /api/code/search`](src/main/java/com/example/ragmcp/search/CodeSearchController.java#L22-L30) | `query`, 선택값 `className` | 관련 코드와 출처를 검색합니다. |
-| `POST /mcp` | MCP 메시지 | Codex가 도구 목록을 조회하거나 `search_code`를 호출합니다. |
+| `POST /mcp` | MCP 메시지 | Agent가 도구 목록을 조회하거나 `search_code`를 호출합니다. |
 
 ## 데이터 구조
 
@@ -129,10 +141,10 @@ Bedrock과 MCP 항목은 이전 검색 기록을, 로컬 API 항목은 직접 �
 | 질문 | 확인한 결과 | 확인 방법 |
 | --- | --- | --- |
 | 장바구니 추가 요청은 어디서 받나요? | [CartController.addBook](src/main/java/com/example/ragmcp/cart/CartController.java#L19-L23)이 `POST /api/cart/items`를 받습니다. | Bedrock Retrieve |
-| 같은 책을 다시 담으면 수량을 어떻게 계산하나요? | 기존 수량에 요청 수량을 더합니다. | Codex와 MCP |
+| 같은 책을 다시 담으면 수량을 어떻게 계산하나요? | 기존 수량에 요청 수량을 더합니다. | Agent와 MCP |
 | 재고와 같은 수량까지 담을 수 있나요? | 기존 3권에 2권을 더하자 `200 OK`와 총 5권을 반환했습니다. | 로컬 API |
 | 재고를 초과하면 어떤 메시지가 나오나요? | “재고가 부족합니다. 장바구니에 담을 수량을 줄여 주세요.” | Bedrock 검색과 로컬 API |
-| 장바구니 쿠폰은 어떻게 적용하나요? | 검색된 코드에서 쿠폰 적용 근거를 찾을 수 없다고 답했습니다. | Codex와 MCP |
+| 장바구니 쿠폰은 어떻게 적용하나요? | 검색된 코드에서 쿠폰 적용 근거를 찾을 수 없다고 답했습니다. | Agent와 MCP |
 
 ## 한계점과 개선 아이디어
 

@@ -18,7 +18,7 @@ config:
 ---
 flowchart LR
     B["Bedrock KB"] -->|"관련 코드와<br/>메타데이터"| S["MCP 서버<br/>Spring Boot"]
-    S -->|"코드, 파일 경로,<br/>줄 번호"| C["Codex<br/>답변 작성"]
+    S -->|"코드, 파일 경로,<br/>줄 번호"| C["Agent<br/>답변 작성"]
     C -->|"409 Conflict<br/>기존 수량 유지"| U(["사용자"])
 
     style U fill:#f3f6fa,stroke:#7589a5,stroke-width:2px,color:#203a55

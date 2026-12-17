@@ -17,7 +17,7 @@ config:
     .node rect, .cluster rect { rx: 10px; ry: 10px; }
 ---
 flowchart LR
-    U(["사용자"]) -->|"질문"| C["Codex"]
+    U(["사용자"]) -->|"질문"| C["Agent"]
     C -->|"search_code"| S["MCP 서버<br/>Spring Boot"]
     S -->|"Retrieve"| B
     subgraph AWS["AWS"]

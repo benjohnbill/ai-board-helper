@@ -19,7 +19,7 @@ config:
 ---
 flowchart TB
     subgraph Local["로컬 환경"]
-        U(["사용자"]) -->|"① 자연어 질문"| C["Codex<br/>검색 결과로 답변 작성"]
+        U(["사용자"]) -->|"① 자연어 질문"| C["Agent<br/>검색 결과로 답변 작성"]
         C -->|"② MCP · search_code"| T["Spring AI<br/>CodeSearchTool"]
         T -->|"③ search()"| S["Spring Boot<br/>CodeSearchService"]
         S -->|"⑩ 검색 결과"| T
