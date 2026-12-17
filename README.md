@@ -33,9 +33,10 @@ RAGMCP는 기능에 관한 질문에 답하는 코드 검색 도우미입니다.
 
 ## Agent 처리 흐름
 
-1. Codex가 질문을 읽고 코드 검색이 필요하면 `search_code`를 호출합니다.
-2. Spring Boot의 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L47)가 Bedrock KB에서 코드와 출처를 가져옵니다.
-3. Codex가 반환된 코드를 확인하고 근거와 함께 답변합니다.
+1. **도구 선택** · 사용자가 “재고를 초과하면 기존 수량도 바뀌나요?”라고 물으면 Codex는 수량을 저장하는 시점을 확인하기 위해 `search_code`를 선택합니다.
+2. **검색 요청** · Codex는 질문을 `query`에 담아 도구를 호출합니다. 특정 클래스만 검색하려면 `className`에 `CartService` 같은 클래스명을 함께 지정합니다.
+3. **결과 반환** · Spring Boot의 [CodeSearchTool](src/main/java/com/example/ragmcp/search/CodeSearchTool.java#L19-L37)이 입력을 검증하고 [CodeSearchService](src/main/java/com/example/ragmcp/search/CodeSearchService.java#L28-L60)가 Bedrock KB를 검색합니다. MCP 서버는 검색 결과를 최대 5건까지 파일 경로와 줄 번호를 포함해 Codex에 돌려줍니다.
+4. **근거 확인과 답변** · Codex는 [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 근거로 “재고를 초과하면 수량을 저장하는 `put` 호출 전에 예외가 발생해 기존 수량이 유지됩니다”라고 답합니다. 코드로 확인할 수 없는 내용은 근거가 부족하다고 알립니다.
 
 ## 사용 기술
 
@@ -90,11 +91,17 @@ codex
 
 ## 통합 시나리오 실행 결과
 
-> ragmcp의 search_code를 호출해 주세요. 재고가 5권이고 장바구니에 3권이 있을 때 같은 책을 3권 더 담으면 어떻게 되나요? 파일 경로와 줄 번호도 알려 주세요.
+**사용자 질문**
 
-Codex는 [CartService.addBook](src/main/java/com/example/ragmcp/cart/CartService.java#L15-L32)을 근거로 `409 Conflict`가 발생하고 기존 3권이 유지된다고 답했습니다.
+> 재고가 5권인 책을 장바구니에 3권 담아 뒀어요. 같은 책을 3권 더 담으면 장바구니에 몇 권이 남나요? 어떤 코드에서 확인할 수 있나요?
 
-새 로컬 서버에서 `POST /api/cart/items`로 같은 책(`bookId=1`, 재고 5권)을 순서대로 담아 검증했습니다.
+**답변 예시**
+
+> **기존 3권이 그대로 남습니다.** 합계가 6권으로 재고 5권을 넘으면 요청이 `409 Conflict`로 거절됩니다. [CartService.java 24–31행](src/main/java/com/example/ragmcp/cart/CartService.java#L24-L31)을 보면 새 수량을 저장하기 전에 예외를 던집니다.
+
+**로컬 API 실행 결과**
+
+새 서버에서 `POST /api/cart/items`로 같은 책(`bookId=1`, 재고 5권)을 순서대로 담아 확인했습니다.
 
 | 요청 | HTTP 응답 | 요청 후 수량 |
 | --- | --- | --- |
